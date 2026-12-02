@@ -120,7 +120,7 @@ button{cursor:pointer}
 .fr .desc{height:62px;resize:none;border:0;background:transparent;font:200 15px/1.3 var(--hand);color:var(--ink);padding:4px 0;outline:none}
 .fr input:focus,.fr textarea:focus,.script textarea:focus{border-color:var(--blue)}
 .legend{margin-top:8px;padding-top:8px;border-top:1px solid var(--line);font:400 11px/1.3 var(--sans);letter-spacing:.02em;color:var(--red);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.script{padding:0 18px 16px}
+.script{padding:0 18px 16px}.av{padding:0 18px 18px}.av .gen{margin:0 0 14px}.av .gen h4,.av .avh input{margin:0 0 6px;font:400 12px/1.2 var(--sans);color:var(--mute);letter-spacing:.02em}.av textarea{display:block;width:100%;box-sizing:border-box;min-height:70px;resize:none;overflow:hidden;border:1px solid var(--line);background:transparent;padding:8px 10px;outline:none;font:400 15px/1.6 var(--sans);color:var(--ink);flex:1 0 auto}.av textarea:focus{border-color:var(--blue)}.av .gen textarea{min-height:90px}.avg{display:grid;grid-template-columns:28px minmax(0,1fr) minmax(0,1fr) 24px;gap:8px;align-items:stretch}.avh{display:contents}.avh input{border:0;background:transparent;outline:none;padding:0;width:100%}.avr{display:contents}.avr>div{display:flex;flex-direction:column}.avr .n{color:var(--mute);font:400 13px/1 var(--sans);padding-top:10px;text-align:center}.avr .rx{border:0;background:none;color:var(--mute);cursor:pointer;font-size:16px;padding-top:6px;opacity:.5}.avr .rx:hover{opacity:1;color:var(--ink)}.av .addr{margin-top:10px;border:1px dashed var(--line);background:none;color:var(--mute);padding:8px 14px;cursor:pointer;font:400 13px var(--sans)}.av .addr:hover{color:var(--ink);border-color:var(--ink)}
 .cols{display:grid;grid-template-columns:minmax(0,1fr) 44px minmax(0,1fr);gap:8px;height:calc(100% - 52px)}
 .cols h4{margin:0 0 6px;font:400 12px/1.2 var(--sans);color:var(--mute);letter-spacing:.02em}
 .cols>div{display:flex;flex-direction:column}
@@ -487,6 +487,10 @@ function itemHTML(it) {
     case 'palette': return `<div class="it pal${on}" data-id="${it.id}" style="${pos}width:${it.w}px"><input class="ptitle" data-k="cap" value="${esc(it.cap)}" aria-label="Palette name">${it.cols.map((c, i) => `<div class="swr" data-ci="${i}"><label class="chip" title="Change colour" style="background:${esc(c.h)}"><input type="color" data-cf="h" value="${esc(c.h)}"></label><div class="meta"><input class="nm" data-cf="n" value="${esc(c.n)}" aria-label="Colour name"><span class="hx">${esc(c.h.toUpperCase())}</span></div><button class="dc" data-act="delc" title="Remove colour" aria-label="Remove colour">×</button></div>`).join('')}<button class="addc" data-act="addc">+ colour</button>${rz}</div>`;
     case 'section': return `<div class="it sec${on}" data-id="${it.id}" style="${pos}width:${it.w}px;height:${it.h}px;--lw:${Math.max(6, (it.label || '').length + 2)}ch"><div class="bar"><input class="lbl" data-k="label" value="${esc(it.label)}" aria-label="Area name"></div>${rz}</div>`;
     case 'script': return `<div class="it sheet script tape${on}" data-id="${it.id}" style="${pos}width:${it.w}px;height:${it.h}px"><div class="bar"><input class="ttl" data-k="title" value="${esc(it.title)}" aria-label="Title"></div><div class="cols"><div><h4>SCRIPT</h4><textarea data-k="script" placeholder="EXT. PARK – DAY&#10;A man walks through the park.&#10;He sees a lost dog…">${esc(it.script)}</textarea></div><div class="arr">→</div><div><h4>KEY MOMENTS</h4><textarea class="mom" data-k="moments" placeholder="1. Man walks in park&#10;2. Sees lost dog&#10;3. Calls the dog">${esc(it.moments)}</textarea></div></div>${rz}</div>`;
+    case 'av': {
+      const rows = (it.rows || []).map((r, i) => `<div class="avr" data-ri="${i}"><span class="n">${i + 1}</span><div><textarea data-r="a" dir="auto" aria-label="${esc(it.h1)}">${esc(r.a)}</textarea></div><div><textarea data-r="v" dir="auto" aria-label="${esc(it.h2)}">${esc(r.v)}</textarea></div><button class="rx" data-act="delr" title="Delete row" aria-label="Delete row">×</button></div>`).join('');
+      return `<div class="it sheet script av tape${on}" data-id="${it.id}" style="${pos}width:${it.w}px"><div class="bar"><input class="ttl" data-k="title" value="${esc(it.title)}" aria-label="Title" dir="auto"></div><div dir="rtl"><div class="gen"><h4><input data-k="hn" value="${esc(it.hn)}" dir="auto" aria-label="Notes heading" style="border:0;background:transparent;outline:none;padding:0;width:100%;font:inherit;color:inherit"></h4><textarea data-k="notes" dir="auto" aria-label="${esc(it.hn)}">${esc(it.notes)}</textarea></div><div class="avg"><div class="avh"><span></span><input data-k="h1" value="${esc(it.h1)}" dir="auto" aria-label="Column heading"><input data-k="h2" value="${esc(it.h2)}" dir="auto" aria-label="Column heading"><span></span></div>${rows}</div><button class="addr" data-act="addr" dir="ltr">+ row</button></div>${rz}</div>`;
+    }
     case 'story': {
       const fr = it.frames.map((f, i) => { const s = frameSrc(f); return `<div class="fr" data-fi="${i}"><span class="num">${i + 1}.</span><button class="fx" data-act="delf" title="Delete frame" aria-label="Delete frame">×</button><div class="pic${s ? ' has' : ''}" data-act="pic">${mediaHTML(s, f.kind)}</div><input class="shot" list="shots" data-f="shot" value="${esc(f.shot)}" placeholder="SHOT TYPE" aria-label="Shot type"><input class="move" data-f="move" value="${esc(f.move)}" placeholder="Camera move · duration" aria-label="Camera move and duration"><textarea class="desc" data-f="desc" placeholder="What happens" aria-label="Description">${esc(f.desc)}</textarea></div>`; }).join('');
       return `<div class="it sheet story tape${on}" data-id="${it.id}" style="${pos}width:${storyW(it)}px;height:${STORY_H}px"><div class="bar"><input class="ttl" data-k="title" value="${esc(it.title)}" aria-label="Strip name"><button class="add" data-act="addf">+ frame</button></div><div class="frames">${fr}</div><div class="legend">${LEGEND}</div></div>`;
@@ -495,9 +499,11 @@ function itemHTML(it) {
   return '';
 }
 function measure() {
-  for (const el of itemsEl.children) { const it = find(el.dataset.id); if (it && it.type === 'text') it.h = el.offsetHeight; }
+  for (const el of itemsEl.children) { const it = find(el.dataset.id); if (it && (it.type === 'text' || it.type === 'av')) it.h = el.offsetHeight; }
 }
 const elCache = new Map();   // id -> { el, sig } : unchanged items keep their DOM (videos/embeds don't reload)
+function autoH(ta) { ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 2 + 'px'; }
+const blankRow = () => ({ a: '', v: '' });
 function renderItems() {
   const order = [...board.items.filter(i => i.type === 'section'), ...board.items.filter(i => i.type !== 'section')];
   const keep = new Set(), els = [];
@@ -515,6 +521,7 @@ function renderItems() {
   for (const el of [...itemsEl.children]) if (!els.includes(el)) el.remove();
   els.forEach((el, i) => { if (itemsEl.children[i] !== el) itemsEl.insertBefore(el, itemsEl.children[i] || null); });
   if (gd) hydrate();
+  itemsEl.querySelectorAll('.av textarea').forEach(autoH);
   measure(); markSel();
 }
 function pathD(p) {
@@ -813,8 +820,7 @@ async function savePages(list) {
 function pageTemplate(name) {
   return [
     { id: uid(), type: 'text', style: 'title', x: 0, y: 0, w: 1300, text: name },
-    { id: uid(), type: 'script', x: 0, y: 110, w: 1300, h: 700, title: name, script: '', moments: '' },
-    { id: uid(), type: 'story', x: 0, y: 860, title: 'Shots', frames: Array.from({ length: 5 }, blankFrame) }
+    { id: uid(), type: 'av', x: 0, y: 110, w: 1300, h: 600, title: name, hn: 'כללי', notes: '', h1: 'מה שומעים', h2: 'מה רואים', rows: Array.from({ length: 8 }, blankRow) }
   ];
 }
 async function addPage() {
@@ -1202,6 +1208,8 @@ itemsEl.addEventListener('click', e => {
     renderItems(); select(it.id); return;
   }
   if (a === 'addf') { pushHist(); it.frames.push(blankFrame()); }
+  else if (a === 'addr') { pushHist(); (it.rows = it.rows || []).push(blankRow()); }
+  else if (a === 'delr') { if ((it.rows || []).length <= 1) return; pushHist(); it.rows.splice(+b.closest('.avr').dataset.ri, 1); }
   else if (a === 'delf') { if (it.frames.length <= 1) return; pushHist(); it.frames.splice(+b.closest('.fr').dataset.fi, 1); }
   else if (a === 'addc') { pushHist(); it.cols.push({ n: 'Colour', h: '#C9C2B2' }); }
   else if (a === 'delc') { if (it.cols.length <= 1) return; pushHist(); it.cols.splice(+b.closest('.swr').dataset.ci, 1); }
@@ -1222,6 +1230,8 @@ itemsEl.addEventListener('input', e => {
   }
   else if (t.dataset.k) { it[t.dataset.k] = t.value; if (t.dataset.k === 'label') el.style.setProperty('--lw', Math.max(6, t.value.length + 2) + 'ch'); }
   else if (t.dataset.f) it.frames[+t.closest('.fr').dataset.fi][t.dataset.f] = t.value;
+  else if (t.dataset.r) it.rows[+t.closest('.avr').dataset.ri][t.dataset.r] = t.value;
+  if (it.type === 'av' && t.tagName === 'TEXTAREA') { autoH(t); it.h = el.offsetHeight; }
   changed();
 });
 itemsEl.addEventListener('focusout', e => {
