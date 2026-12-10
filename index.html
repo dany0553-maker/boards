@@ -55,11 +55,12 @@ button{cursor:pointer}
 #world{position:absolute;left:0;top:0;transform-origin:0 0}
 #items{position:absolute;left:0;top:0}
 #stage.t-pen #items,#stage.t-marker #items,#stage.t-eraser #items,#stage.t-hand #items{pointer-events:none}
-#ink{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;pointer-events:none}
+#ink,#mark{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;pointer-events:none}
+#mark{mix-blend-mode:multiply}:root[data-theme=dark] #mark{mix-blend-mode:screen}@media(prefers-color-scheme:dark){:root:not([data-theme=light]) #mark{mix-blend-mode:screen}}
 #kbox{position:absolute;display:none;outline:1.5px dashed var(--blue);outline-offset:6px;pointer-events:none}
 #kbox.show{display:block}
 #kbox .rot{display:block;pointer-events:auto}
-#ink path{fill:none;stroke-linecap:round;stroke-linejoin:round}
+#ink path,#mark path{fill:none;stroke-linecap:round;stroke-linejoin:round}
 .it{position:absolute}
 .it.on{outline:1.5px dashed var(--blue);outline-offset:6px}
 .rz{position:absolute;right:-8px;bottom:-8px;width:14px;height:14px;border-radius:50%;background:var(--paper);border:1.5px solid var(--blue);cursor:nwse-resize;display:none;touch-action:none;z-index:2}
@@ -74,6 +75,8 @@ button{cursor:pointer}
 .it.on .rot{display:block}
 .sec .rot{display:none!important}
 body.rotating,body.rotating *{cursor:grabbing!important}
+.txt{text-align:var(--al,start)!important}
+.txt>div.li{padding-inline-start:var(--hi,1em);text-indent:calc(-1 * var(--hi,1em))}
 .txt{white-space:pre-wrap;word-break:break-word;outline:none;unicode-bidi:plaintext;text-align:start;min-height:1.2em}
 .txt[contenteditable=true],.txt[contenteditable=plaintext-only]{cursor:text}
 .text{cursor:move}
@@ -197,7 +200,8 @@ body.rotating,body.rotating *{cursor:grabbing!important}
 .text.body .txt{font:300 calc(13px*var(--fs,1))/1.7 var(--sans);color:var(--ink)}
 .text.type .txt{font:400 calc(15px*var(--fs,1))/1.6 var(--mono);color:var(--ink)}
 .note{background:transparent;padding:0;box-shadow:none;filter:drop-shadow(0 5px 5px #0000002e);transform:rotate(var(--r,0deg))}
-.note .paper{position:absolute;inset:0;background:var(--nc,#f4f2ec);padding:34px 22px 26px;overflow:hidden;clip-path:polygon(0 0,100% 0,100% 94%,96% 97%,92% 94%,87% 98%,82% 95%,76% 99%,71% 95%,65% 98%,59% 94%,53% 98%,47% 95%,41% 99%,35% 95%,29% 98%,23% 94%,17% 98%,11% 95%,6% 99%,0 95%)}
+.note{container-type:size}
+.note .paper{position:absolute;inset:0;background:var(--nc,#f4f2ec);padding:clamp(14px,18cqw,34px) clamp(5px,11.5cqw,22px) clamp(8px,11cqh,26px);overflow:hidden;clip-path:polygon(0 0,100% 0,100% 94%,96% 97%,92% 94%,87% 98%,82% 95%,76% 99%,71% 95%,65% 98%,59% 94%,53% 98%,47% 95%,41% 99%,35% 95%,29% 98%,23% 94%,17% 98%,11% 95%,6% 99%,0 95%)}
 .note::before{content:"";position:absolute;top:-9px;left:50%;width:24px;height:24px;margin-left:-12px;border-radius:50%;background:radial-gradient(circle at 35% 32%,#f4f0e8,#d3cbbb 55%,#a39985);box-shadow:0 3px 4px #0005;z-index:2;transform:none}
 .note .txt{font:400 calc(15px*var(--fs,1))/1.7 var(--mono);color:#1c1c1c}
 .img,.vid,.slot{background:#f7f6f1;padding:10px 10px 12px;border:0;box-shadow:0 1px 1px #0000001a,0 10px 16px -12px #0007;transform:rotate(var(--r,0deg))}
@@ -224,6 +228,9 @@ body.rotating,body.rotating *{cursor:grabbing!important}
 .ck .bar{height:52px;display:flex;align-items:center;gap:10px;cursor:move}
 .ck .ttl{font:400 22px/1 var(--serif);letter-spacing:-.01em;border:0;background:transparent;outline:none;padding:2px 0;flex:1;min-width:0;color:var(--ink)}
 .ck .cnt{font:400 12px/1 var(--mono);color:var(--mute);white-space:nowrap}
+.ckr .ckh{flex:none;border:0;background:none;padding:4px 2px;margin-inline-start:-4px;cursor:grab;touch-action:none;fill:var(--mute);opacity:.35;display:flex}.ckr:hover .ckh{opacity:.8}.ckr.drag{background:var(--sheet);box-shadow:0 6px 16px -6px #0006;position:relative;z-index:3;opacity:.95}.ckr.drag .ckh{cursor:grabbing}
+.ckr .ckc{flex:1;min-width:0;display:flex;flex-direction:column}.ckr .ckn{border:0;background:transparent;outline:none;resize:none;overflow:hidden;padding:0 0 2px;font:italic 300 13px/1.4 var(--sans);color:var(--mute);width:100%;box-sizing:border-box}
+.ckr .ckb{flex:none;border:0;background:none;color:var(--mute);cursor:pointer;opacity:0;padding:0 2px;display:flex}.ckr:hover .ckb,.ckr:focus-within .ckb{opacity:.6}.ckr.hasn .ckb{opacity:.6;color:var(--navy)}
 .ckr{display:flex;align-items:center;gap:10px;border-top:1px solid var(--line);padding:7px 0}
 .ckr:last-child{border-bottom:1px solid var(--line)}
 .ckr input[type=checkbox]{appearance:none;-webkit-appearance:none;flex:none;width:18px;height:18px;margin:0;border:1.5px solid var(--ink);border-radius:0;background:transparent;cursor:pointer;display:grid;place-items:center}
@@ -238,7 +245,7 @@ body.rotating,body.rotating *{cursor:grabbing!important}
 .sec{border:.8px solid var(--ink)}
 #drawer h2,.dlg h3{font-family:var(--serif);font-weight:400;letter-spacing:-.01em}
 #marq{position:absolute;border:1px dashed var(--navy);background:color-mix(in srgb,var(--navy) 6%,transparent);pointer-events:none}
-#ink path.sk{stroke:var(--navy)!important;stroke-opacity:1!important}
+#ink path.sk,#mark path.sk{stroke:var(--navy)!important;stroke-opacity:1!important}
 
 /* Reisinger fonts (from the user's own font folder) */
 @font-face{font-family:'R Amir';src:url('fonts/Reisinger-Amir-Regular.otf') format('opentype');font-weight:400;font-display:swap}
@@ -278,6 +285,8 @@ body.rotating,body.rotating *{cursor:grabbing!important}
 #stylerow>*{flex:0 0 auto}
 #stylerow .s-edit{color:var(--navy);font:500 14px var(--sans)}
 #stylerow .s-size{font:500 15px var(--sans);padding:0 9px}
+#stylerow #fsnum{width:52px;height:30px;align-self:center;border:1px solid var(--line);background:transparent;color:var(--ink);font:400 13px var(--sans);text-align:center;padding:0 2px;outline:none;border-radius:0;-moz-appearance:textfield}#stylerow #fsnum:focus{border-color:var(--blue)}#stylerow #fsnum::-webkit-inner-spin-button{opacity:1}
+#stylerow .s-al{padding:0 7px;display:flex;align-items:center;color:var(--mute)}#stylerow .s-al.on{color:var(--navy)}
 #stylerow .sep{width:1px;background:var(--line);margin:6px 4px}
 #stylerow button{height:38px;border:0;background:transparent;padding:0 12px;white-space:nowrap;font-size:14px}
 #stylerow button.on{color:var(--navy);box-shadow:inset 0 -1.5px 0 var(--navy)}
@@ -308,13 +317,13 @@ body.rotating,body.rotating *{cursor:grabbing!important}
 </header>
 
 <main id="stage" class="t-select">
-  <div id="world"><div id="items"></div><svg id="ink"></svg><div id="kbox"><div class="rot" title="Rotate (Shift: 15° steps)"></div></div></div>
+  <div id="world"><div id="items"></div><svg id="mark"></svg><svg id="ink"></svg><div id="kbox"><div class="rot" title="Rotate (Shift: 15° steps)"></div></div></div>
 </main>
 
 <div id="dock">
   <div class="row" id="penrow" aria-label="Colour and size"></div>
   <div class="row" id="smrow" aria-label="Smoothing"><span>Smooth</span><input type="range" id="smooth" min="0" max="100" step="5" value="0" aria-label="Smooth the line"><span class="smv" id="smv">0</span></div>
-  <div class="row" id="stylerow" aria-label="Text style"><button class="s-edit" data-edit="1">✎ Edit</button><button class="s-size" data-fs="-1" aria-label="Smaller text">A−</button><button class="s-size" data-fs="1" aria-label="Bigger text">A+</button><span class="sep"></span><span id="ncrow" hidden></span><span class="sep nc-sep" hidden></span><button class="s-hand" data-st="hand">Handwriting</button><button class="s-title" data-st="title">Headline</button><button class="s-bold" data-st="bold">Bold</button><button class="s-body" data-st="body">Body</button><button class="s-type" data-st="type">Typewriter</button><select id="fontsel" aria-label="Font"></select><small>*word* = blue</small></div>
+  <div class="row" id="stylerow" aria-label="Text style"><button class="s-edit" data-edit="1">✎ Edit</button><button class="s-size" data-fs="-1" aria-label="Smaller text">A−</button><input id="fsnum" type="number" list="fslist" min="4" max="400" step="1" inputmode="numeric" title="Font size" aria-label="Font size"><datalist id="fslist"><option value="8"><option value="9"><option value="10"><option value="11"><option value="12"><option value="14"><option value="16"><option value="18"><option value="20"><option value="24"><option value="28"><option value="32"><option value="36"><option value="40"><option value="48"><option value="60"><option value="72"><option value="96"></datalist><button class="s-size" data-fs="1" aria-label="Bigger text">A+</button><span class="sep"></span><button class="s-al" data-al="right" title="Align right" aria-label="Align right"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 6h16M10 10h10M4 14h16M10 18h10"/></svg></button><button class="s-al" data-al="center" title="Center" aria-label="Center"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 6h16M7 10h10M4 14h16M7 18h10"/></svg></button><button class="s-al" data-al="left" title="Align left" aria-label="Align left"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 6h16M4 10h10M4 14h16M4 18h10"/></svg></button><span class="sep"></span><span id="ncrow" hidden></span><span class="sep nc-sep" hidden></span><button class="s-hand" data-st="hand">Handwriting</button><button class="s-title" data-st="title">Headline</button><button class="s-bold" data-st="bold">Bold</button><button class="s-body" data-st="body">Body</button><button class="s-type" data-st="type">Typewriter</button><select id="fontsel" aria-label="Font"></select><small>*word* = blue</small></div>
   <div class="row" id="tools">
     <button class="tool on" data-tool="select" title="Select and move (V)" aria-label="Select"><svg viewBox="0 0 24 24"><path d="M5 3l14 8-6 1.5L10 19z"/></svg><span>Select</span></button>
     <button class="tool" data-tool="hand" title="Pan the page (H, or Space + drag)" aria-label="Pan"><svg viewBox="0 0 24 24"><path d="M8 13V5.5a1.5 1.5 0 013 0V11m0-6.5a1.5 1.5 0 013 0V11m0-5a1.5 1.5 0 013 0v7c0 4-2.5 8-7 8-3 0-4.5-1.5-6-4l-2.5-4a1.6 1.6 0 012.7-1.7L8 15"/></svg><span>Pan</span></button>
@@ -355,7 +364,7 @@ body.rotating,body.rotating *{cursor:grabbing!important}
 <script>
 {
 const $ = s => document.querySelector(s);
-const stage = $('#stage'), world = $('#world'), itemsEl = $('#items'), inkEl = $('#ink');
+const stage = $('#stage'), world = $('#world'), itemsEl = $('#items'), inkEl = $('#ink'), markEl = $('#mark');
 const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-5);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const FW = 240, FG = 16, SPAD = 18, STORY_H = 372;
@@ -492,6 +501,52 @@ function fit() {
 
 /* ---------- render ---------- */
 const rich = t => esc(t).replace(/\*([^*\n]+)\*/g, '<em>$1</em>');
+const lines = (t, f) => String(t || '').split('\n').map(l => `<div dir="auto">${l ? f(l) : '<br>'}</div>`).join('');
+const BULLET = /^\s*(?:[-–—•·▪●*]|\d{1,3}[.)]|[א-ת][.)])\s+/;
+const edText = ed => [...ed.childNodes].every(n => n.nodeType === 1 && n.tagName === 'DIV') ? [...ed.children].map(d => d.textContent).join('\n') : ed.innerText.replace(/\n$/, '');
+function hangLines(ed) {   // list lines ("- ", "• ", "1. ") wrap under the first word, not under the dash
+  let z = 1; try { z = view.z || 1; } catch (e) {}
+  for (const d of ed.children) {
+    if (d.tagName !== 'DIV') continue;
+    if (d.getAttribute('dir') !== 'auto') d.setAttribute('dir', 'auto');
+    const m = BULLET.exec(d.textContent);
+    if (!m) { if (d.classList.contains('li')) { d.classList.remove('li'); d.style.removeProperty('--hi'); } continue; }
+    let n = m[0].length, w = 0; const r = document.createRange(), tw = document.createTreeWalker(d, NodeFilter.SHOW_TEXT);
+    let first = null, last = null, lo = 0;
+    for (let x; (x = tw.nextNode());) { if (!first) first = x; if (n <= x.data.length) { last = x; lo = n; break; } n -= x.data.length; }
+    if (first && last) { r.setStart(first, 0); r.setEnd(last, lo); w = r.getBoundingClientRect().width / z; }
+    const fs = parseFloat(getComputedStyle(d).fontSize) || 16;
+    d.classList.add('li'); d.style.setProperty('--hi', (w / fs).toFixed(3) + 'em');
+  }
+}
+function lineNorm(ed) {   // keep the editor as one <div> per line, caret kept in place
+  if (ed.querySelector('span[data-fs],span[data-ff]')) { hangLines(ed); return; }
+  const ok = [...ed.childNodes].every(n => n.nodeType === 1 && n.tagName === 'DIV' && !n.querySelector('div') && !n.textContent.includes('\n'));
+  if (!ok) {
+    const s = getSelection(), M = '\u0000'; let out = '';
+    const caret = s.rangeCount && ed.contains(s.anchorNode) ? [s.anchorNode, s.anchorOffset] : null;
+    (function walk(node) {
+      for (let i = 0; i <= node.childNodes.length; i++) {
+        if (caret && caret[0] === node && caret[1] === i) out += M;
+        const c = node.childNodes[i]; if (!c) break;
+        if (c.nodeType === 3) { if (caret && caret[0] === c) out += c.data.slice(0, caret[1]) + M + c.data.slice(caret[1]); else out += c.data; }
+        else if (c.tagName === 'BR') out += '\n';
+        else { const blk = /^(DIV|P)$/.test(c.tagName); if (blk && out && !out.endsWith('\n')) out += '\n'; walk(c); if (blk && !out.endsWith('\n')) out += '\n'; }
+      }
+    })(ed);
+    out = out.replace(/\n$/, '');
+    const ls = out.split('\n'); ed.innerHTML = '';
+    let cNode = null, cOff = 0;
+    for (const l of ls) {
+      const d = document.createElement('div'); d.dir = 'auto'; const k = l.indexOf(M), txt = l.replace(M, '');
+      if (txt) d.appendChild(document.createTextNode(txt)); else d.appendChild(document.createElement('br'));
+      if (k >= 0) { cNode = txt ? d.firstChild : d; cOff = txt ? k : 0; }
+      ed.appendChild(d);
+    }
+    if (cNode) { const r = document.createRange(); r.setStart(cNode, cOff); r.collapse(true); s.removeAllRanges(); s.addRange(r); }
+  }
+  hangLines(ed);
+}
 const tp = it => it.tape === false ? '' : ' tape';
 const capHTML = it => `<input class="cap" data-k="cap" value="${esc(it.cap)}" placeholder="Caption" aria-label="Caption">`;
 function mediaHTML(src, kind) {
@@ -501,8 +556,8 @@ function mediaHTML(src, kind) {
 function itemHTML(it) {
   const on = selS.has(it.id) ? ' on' : '', pos = `left:${it.x}px;top:${it.y}px;`, rz = '<i class="rz"></i>';
   switch (it.type) {
-    case 'text': return `<div class="it text ${it.style || 'hand'}${on}" data-id="${it.id}" style="${pos}width:${it.w}px${it.fs ? `;--fs:${it.fs}` : ''}"><div class="txt" dir="auto"${ff(it)}>${it.html ? cleanHTML(it.html) : rich(it.text)}</div>${rz}</div>`;
-    case 'note': return `<div class="it note${darkNC(it.nc) ? ' dark' : ''}${on}" data-id="${it.id}" style="${pos}width:${it.w}px;height:${it.h}px;--r:${it.r || 0}deg${it.fs ? `;--fs:${it.fs}` : ''}${it.nc ? `;--nc:${it.nc}` : ''}"><div class="paper"><div class="txt" dir="auto"${ff(it)}>${it.html ? cleanHTML(it.html) : esc(it.text)}</div></div>${rz}</div>`;
+    case 'text': return `<div class="it text ${it.style || 'hand'}${on}" data-id="${it.id}" style="${pos}width:${it.w}px${it.fs ? `;--fs:${it.fs}` : ''}${it.al ? `;--al:${it.al}` : ''}"><div class="txt" dir="auto"${ff(it)}>${it.html ? cleanHTML(it.html) : lines(it.text, rich)}</div>${rz}</div>`;
+    case 'note': return `<div class="it note${darkNC(it.nc) ? ' dark' : ''}${on}" data-id="${it.id}" style="${pos}width:${it.w}px;height:${it.h}px;--r:${it.r || 0}deg${it.fs ? `;--fs:${it.fs}` : ''}${it.nc ? `;--nc:${it.nc}` : ''}${it.al ? `;--al:${it.al}` : ''}"><div class="paper"><div class="txt" dir="auto"${ff(it)}>${it.html ? cleanHTML(it.html) : lines(it.text, esc)}</div></div>${rz}</div>`;
     case 'img': return `<div class="it img${tp(it)}${on}" data-id="${it.id}" style="${pos}width:${it.w}px;height:${it.h}px;--r:${it.r || 0}deg"><img ${srcAttr(it.src)} alt="">${capHTML(it)}${rz}</div>`;
     case 'video': return `<div class="it vid${tp(it)}${on}" data-id="${it.id}" style="${pos}width:${it.w}px;height:${it.h}px;--r:${it.r || 0}deg">${vidHTML(it.src)}<div class="grip"></div>${capHTML(it)}${rz}</div>`;
     case 'slot': return `<div class="it slot${tp(it)}${on}" data-id="${it.id}" data-act="slot" style="${pos}width:${it.w}px;height:${it.h}px;--r:${it.r || 0}deg"><span><span class="plus">+</span>Image or video</span>${capHTML(it)}${rz}</div>`;
@@ -526,7 +581,7 @@ function itemHTML(it) {
     }
     case 'check': {
       const its = it.items || [], done = its.filter(r => r.d).length;
-      const rows = its.map((r, i) => `<div class="ckr${r.d ? ' done' : ''}" data-ci="${i}"><input type="checkbox" data-ck="1"${r.d ? ' checked' : ''} aria-label="Done"><input class="ckt" data-ct="1" value="${esc(r.t)}" dir="auto" placeholder="…" aria-label="Item"><button class="rx" data-act="delk" title="Delete" aria-label="Delete item">×</button></div>`).join('');
+      const rows = its.map((r, i) => `<div class="ckr${r.d ? ' done' : ''}${r.n !== undefined ? ' hasn' : ''}" data-ci="${i}"><button class="ckh" title="Drag to reorder" aria-label="Drag to reorder"><svg viewBox="0 0 10 16" width="8" height="13"><circle cx="2.5" cy="3" r="1.3"/><circle cx="7.5" cy="3" r="1.3"/><circle cx="2.5" cy="8" r="1.3"/><circle cx="7.5" cy="8" r="1.3"/><circle cx="2.5" cy="13" r="1.3"/><circle cx="7.5" cy="13" r="1.3"/></svg></button><input type="checkbox" data-ck="1"${r.d ? ' checked' : ''} aria-label="Done"><div class="ckc"><input class="ckt" data-ct="1" value="${esc(r.t)}" dir="auto" placeholder="…" aria-label="Item">${r.n !== undefined ? `<textarea class="ckn" data-cn="1" rows="1" dir="auto" placeholder="Note…" aria-label="Note">${esc(r.n)}</textarea>` : ''}</div><button class="ckb" data-act="notek" title="Add a note" aria-label="Add a note"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg></button><button class="rx" data-act="delk" title="Delete" aria-label="Delete item">×</button></div>`).join('');
       return `<div class="it sheet ck tape${on}" data-id="${it.id}" style="${pos}width:${it.w}px"><div class="bar"><input class="ttl" data-k="title" value="${esc(it.title)}" aria-label="Title" dir="auto"><span class="cnt">${done}/${its.length}</span></div><div class="ckl">${rows}</div><button class="addk" data-act="addk">+ item</button>${rz}</div>`;
     }
     case 'story': {
@@ -562,7 +617,7 @@ function renderItems() {
   els.forEach((el, i) => { if (itemsEl.children[i] !== el) itemsEl.insertBefore(el, itemsEl.children[i] || null); });
   if (gd) hydrate();
   itemsEl.querySelectorAll('.av textarea').forEach(autoH);
-  measure(); markSel();
+  itemsEl.querySelectorAll('.txt').forEach(hangLines); sizeCkNotes(); measure(); markSel();
 }
 function pathD(p) {
   if (p.length === 1) return `M${p[0][0]} ${p[0][1]}l0.01 0`;
@@ -571,7 +626,7 @@ function pathD(p) {
   const l = p[p.length - 1]; return d + `L${l[0]} ${l[1]}`;
 }
 const strokeEl = s => `<path${selK.has(s.id) ? ' class="sk"' : ''} d="${pathD(s.p)}" style="stroke:${s.c};stroke-width:${s.w}px${s.o ? ';stroke-opacity:' + s.o + ';stroke-linecap:butt' : ''}"/>`;
-function renderInk() { inkEl.innerHTML = board.strokes.map(strokeEl).join(''); updKbox(); }
+function renderInk() { markEl.innerHTML = board.strokes.filter(s => s.o).map(strokeEl).join(''); inkEl.innerHTML = board.strokes.filter(s => !s.o).map(strokeEl).join(''); updKbox(); }
 function kBounds(list) {
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   for (const s of list) { const r = s.w / 2; for (const [x, y] of s.p) { if (x - r < x0) x0 = x - r; if (y - r < y0) y0 = y - r; if (x + r > x1) x1 = x + r; if (y + r > y1) y1 = y + r; } }
@@ -602,7 +657,7 @@ function markSel() {
   const st = sel && find(sel), isT = !!(st && (st.type === 'text' || st.type === 'note') && tool === 'select' && selS.size === 1 && !selK.size);
   $('#stylerow').classList.toggle('show', isT);
   if (board) syncSmoothRow();
-  if (isT) { document.querySelectorAll('#stylerow [data-st]').forEach(b => { b.classList.toggle('on', b.dataset.st === (st.style || 'hand')); b.hidden = st.type === 'note'; }); $('#fontsel').value = st.font || ''; }
+  if (isT) { document.querySelectorAll('#stylerow [data-st]').forEach(b => { b.classList.toggle('on', b.dataset.st === (st.style || 'hand')); b.hidden = st.type === 'note'; }); document.querySelectorAll('#stylerow [data-al]').forEach(b => b.classList.toggle('on', b.dataset.al === st.al)); $('#fontsel').value = st.font || ''; if (document.activeElement !== $('#fsnum')) $('#fsnum').value = Math.round(basePx(st) * (st.fs || 1)); }
   if (isT) { const nt = st.type === 'note'; $('#ncrow').hidden = !nt; $('#stylerow .nc-sep').hidden = !nt; if (nt) $('#ncrow').innerHTML = NOTE_TINTS.map(([v, n, show]) => `<button data-nc="${v}" title="${n}" aria-label="${n}" class="${(st.nc || '') === v ? 'on' : ''}" style="background:${show || v}"></button>`).join(''); }
   const n = selS.size + selK.size;
   $('#del').disabled = $('#dup').disabled = !n;
@@ -610,7 +665,7 @@ function markSel() {
   const grouped = n > 1 && gs.size === 1 && [...gs][0];
   $('#grp').disabled = n < 2; $('#grp').title = grouped ? 'Ungroup (Cmd/Ctrl+G)' : 'Group selected (Cmd/Ctrl+G)';
   $('#grp').classList.toggle('on', !!grouped);
-  if (inkEl.querySelector('.sk') || selK.size) renderInk(); else updKbox();
+  if (inkEl.querySelector('.sk') || markEl.querySelector('.sk') || selK.size) renderInk(); else updKbox();
 }
 function groupMembers(g) { return { items: board.items.filter(i => i.g === g).map(i => i.id), strokes: board.strokes.filter(s => s.g === g).map(s => s.id) }; }
 function select(id, add = false) {
@@ -1078,7 +1133,7 @@ function cleanHTML(h) {
       let el = null;
       if (n.tagName === 'SPAN' && (n.dataset.fs || n.dataset.ff)) {
         el = document.createElement('span');
-        if (n.dataset.fs) { const f = Math.min(6, Math.max(0.3, +n.dataset.fs || 1)); el.dataset.fs = f; el.style.fontSize = f + 'em'; }
+        if (n.dataset.fs) { const f = Math.min(30, Math.max(0.05, +n.dataset.fs || 1)); el.dataset.fs = f; el.style.fontSize = f + 'em'; }
         if (n.dataset.ff && FONTS.some(([v]) => v === n.dataset.ff)) { el.dataset.ff = n.dataset.ff; el.style.fontFamily = fstack(n.dataset.ff); }
         if (!el.dataset.fs && !el.dataset.ff) el = null;
       }
@@ -1095,7 +1150,7 @@ function selInText() {
   const base = r.commonAncestorContainer.nodeType === 1 ? r.commonAncestorContainer : r.commonAncestorContainer.parentElement;
   const ed = base && base.closest('.txt'); return ed && ed.isContentEditable ? r.cloneRange() : null;
 }
-function sizeSelection(dir, ff, rng) {  // A- / A+ (or a font) while words are selected inside a text or note: change only those words
+function sizeSelection(dir, ff, rng, abs) {  // A- / A+ (or a font) while words are selected inside a text or note: change only those words
   const s = getSelection(); if (!rng && !s.rangeCount) return false;
   const r = rng || s.getRangeAt(0); if (r.collapsed) return false;
   const base = r.commonAncestorContainer.nodeType === 1 ? r.commonAncestorContainer : r.commonAncestorContainer.parentElement;
@@ -1108,11 +1163,11 @@ function sizeSelection(dir, ff, rng) {  // A- / A+ (or a font) while words are s
     sp.querySelectorAll('span[data-fs]').forEach(x => { const k = +x.dataset.fs || 1; x.dataset.fs = k; });
   }
   if (ff !== undefined) { if (ff) { sp.dataset.ff = ff; sp.style.fontFamily = fstack(ff); } else { delete sp.dataset.ff; sp.style.fontFamily = ''; } sp.querySelectorAll('span[data-ff]').forEach(x => { delete x.dataset.ff; x.style.fontFamily = ''; }); }
-  else { const f = Math.min(6, Math.max(0.3, Math.round((+sp.dataset.fs || 1) * (dir > 0 ? 1.15 : 1 / 1.15) * 100) / 100)); sp.dataset.fs = f; sp.style.fontSize = f + 'em'; }
+  else { const f = Math.min(abs ? 30 : 6, Math.max(abs ? 0.05 : 0.3, abs ? Math.round(abs * 1000) / 1000 : Math.round((+sp.dataset.fs || 1) * (dir > 0 ? 1.15 : 1 / 1.15) * 100) / 100)); sp.dataset.fs = f; sp.style.fontSize = f + 'em'; }
   if (!sp.dataset.fs && !sp.dataset.ff) sp.dataset.fs = '1';
   ed.focus();
   const nr = document.createRange(); nr.selectNodeContents(sp); s.removeAllRanges(); s.addRange(nr);
-  it.text = ed.innerText.replace(/\n$/, ''); it.html = cleanHTML(ed.innerHTML);
+  it.text = edText(ed); it.html = cleanHTML(ed.innerHTML);
   if (it.type === 'text') measure();
   changed(); return true;
 }
@@ -1120,7 +1175,7 @@ function editText(id) {
   const el = itemsEl.querySelector(`[data-id="${id}"] .txt`); if (!el) return;
   try { el.contentEditable = 'plaintext-only'; } catch (e) {}
   if (!el.isContentEditable) el.contentEditable = 'true';
-  const it0 = find(id); if (it0 && it0.type === 'text') { if (it0.html) el.innerHTML = cleanHTML(it0.html); else el.textContent = it0.text; }
+  const it0 = find(id); if (it0 && it0.type === 'text') { if (it0.html) el.innerHTML = cleanHTML(it0.html); else el.innerHTML = lines(it0.text, esc); } hangLines(el);
   el.dataset.hist = '1'; pushHist(); el.focus();
   const r = document.createRange(); r.selectNodeContents(el); r.collapse(false); const s = getSelection(); s.removeAllRanges(); s.addRange(r);
 }
@@ -1238,7 +1293,7 @@ stage.addEventListener('pointerdown', e => {
     const m = tool === 'marker';
     act = { kind: 'draw', s: { id: uid(), c: m ? markColor : penColor, w: m ? markSize : penSize, p: [[round(p.x), round(p.y)]] } };
     if (m) act.s.o = 0.42;
-    inkEl.insertAdjacentHTML('beforeend', strokeEl(act.s)); tempPath = inkEl.lastElementChild; cap(); e.preventDefault(); return;
+    { const L = act.s.o ? markEl : inkEl; L.insertAdjacentHTML('beforeend', strokeEl(act.s)); tempPath = L.lastElementChild; } cap(); e.preventDefault(); return;
   }
   if (tool === 'eraser') { pushHist(); act = { kind: 'erase', hit: false }; eraseAt(p); cap(); e.preventDefault(); return; }
   if (PLACE[tool]) { const nid = placeAt(tool, p); if (nid) { act = { kind: 'edit', id: nid }; e.preventDefault(); } return; }
@@ -1312,9 +1367,9 @@ stage.addEventListener('pointermove', e => {
   if (act.kind === 'resize') {
     if (!act.pushed) { pushHist(); act.pushed = true; }
     const it = act.it;
-    const nw = Math.max(it.type === 'section' ? 160 : 70, act.w + dx);
+    const nw = Math.max(it.type === 'section' ? 160 : it.type === 'note' ? 44 : 70, act.w + dx);
     it.w = nw;
-    if (it.type !== 'text' && it.type !== 'palette') it.h = act.ratio ? nw * act.ratio : Math.max(60, act.h + dy);
+    if (it.type !== 'text' && it.type !== 'palette') it.h = act.ratio ? nw * act.ratio : Math.max(it.type === 'note' ? 40 : 60, act.h + dy);
     moveEl(it); if (it.type === 'text') measure(); return;
   }
   if (act.kind === 'rotk') {
@@ -1405,6 +1460,7 @@ itemsEl.addEventListener('click', e => {
   }
   if (a === 'addf') { pushHist(); it.frames.push(blankFrame()); }
   else if (a === 'addk') { pushHist(); (it.items = it.items || []).push({ t: '', d: false }); renderItems(); changed(); focusCk(it.id, it.items.length - 1); return; }
+  else if (a === 'notek') { const ci = +b.closest('.ckr').dataset.ci, r = it.items[ci]; if (r.n === undefined) { pushHist(); r.n = ''; renderItems(); changed(); } const x = itemsEl.querySelector(`[data-id="${it.id}"] [data-ci="${ci}"] .ckn`); if (x) x.focus(); return; }
   else if (a === 'delk') { pushHist(); it.items.splice(+b.closest('.ckr').dataset.ci, 1); }
   else if (a === 'addr') { pushHist(); (it.rows = it.rows || []).push(blankRow()); }
   else if (a === 'delr') { if ((it.rows || []).length <= 1) return; pushHist(); it.rows.splice(+b.closest('.avr').dataset.ri, 1); }
@@ -1420,7 +1476,7 @@ itemsEl.addEventListener('focusin', e => {
 itemsEl.addEventListener('input', e => {
   const el = e.target.closest('.it'); if (!el) return; const it = find(el.dataset.id); if (!it) return;
   const t = e.target;
-  if (t.classList.contains('txt')) { it.text = t.innerText.replace(/\n$/, ''); if (t.querySelector('span[data-fs],span[data-ff]')) it.html = cleanHTML(t.innerHTML); else delete it.html; if (it.type === 'text') it.h = el.offsetHeight; }
+  if (t.classList.contains('txt')) { if (!e.isComposing) lineNorm(t); it.text = edText(t); if (t.querySelector('span[data-fs],span[data-ff]')) it.html = cleanHTML(t.innerHTML); else delete it.html; if (it.type === 'text') it.h = el.offsetHeight; }
   else if (t.dataset.cf) {
     const row = t.closest('.swr'), c = it.cols[+row.dataset.ci];
     c[t.dataset.cf] = t.value;
@@ -1429,10 +1485,38 @@ itemsEl.addEventListener('input', e => {
   else if (t.dataset.k) { it[t.dataset.k] = t.value; if (t.dataset.k === 'label') el.style.setProperty('--lw', Math.max(6, t.value.length + 2) + 'ch'); }
   else if (t.dataset.f) it.frames[+t.closest('.fr').dataset.fi][t.dataset.f] = t.value;
   else if (t.dataset.ct) it.items[+t.closest('.ckr').dataset.ci].t = t.value;
+  else if (t.dataset.cn) { it.items[+t.closest('.ckr').dataset.ci].n = t.value; t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; it.h = el.offsetHeight; }
   else if (t.dataset.r) it.rows[+t.closest('.avr').dataset.ri][t.dataset.r] = t.value;
   if (it.type === 'av' && t.tagName === 'TEXTAREA') { autoH(t); it.h = el.offsetHeight; }
   changed();
 });
+itemsEl.addEventListener('focusout', e => {
+  const t = e.target; if (!t.dataset || !t.dataset.cn || t.value.trim()) return;
+  const el = t.closest('.it'), it = el && find(el.dataset.id); if (!it) return;
+  const r = it.items[+t.closest('.ckr').dataset.ci]; if (r) { delete r.n; setTimeout(() => { renderItems(); changed(); }, 0); }
+});
+function sizeCkNotes() { itemsEl.querySelectorAll('.ckn').forEach(t => { t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; }); }
+itemsEl.addEventListener('pointerdown', e => {   // drag a checklist row by its handle to reorder
+  const h = e.target.closest('.ckh'); if (!h || e.button > 0) return;
+  e.preventDefault(); e.stopPropagation();
+  const row = h.closest('.ckr'), list = row.parentElement, el = row.closest('.it'), it = el && find(el.dataset.id); if (!it) return;
+  const from = +row.dataset.ci, y0 = e.clientY; let moved = false;
+  row.classList.add('drag');
+  const mv = ev => {
+    ev.stopPropagation(); moved = moved || Math.abs(ev.clientY - y0) > 3;
+    const others = [...list.children].filter(r => r !== row);
+    let before = null; for (const r of others) { const b = r.getBoundingClientRect(); if (ev.clientY < b.top + b.height / 2) { before = r; break; } }
+    if (before !== row.nextSibling) list.insertBefore(row, before);
+  };
+  const up = () => {
+    window.removeEventListener('pointermove', mv, true); window.removeEventListener('pointerup', up, true); window.removeEventListener('pointercancel', up, true);
+    row.classList.remove('drag');
+    const order = [...list.children].map(r => +r.dataset.ci);
+    if (!moved || order.every((v, i) => v === i)) { renderItems(); return; }
+    pushHist(); it.items = order.map(i => it.items[i]); renderItems(); changed();
+  };
+  window.addEventListener('pointermove', mv, true); window.addEventListener('pointerup', up, true); window.addEventListener('pointercancel', up, true);
+}, true);
 function focusCk(id, i) { const x = itemsEl.querySelector(`[data-id="${id}"] [data-ci="${i}"] .ckt`); if (x) { x.focus(); const n = x.value.length; try { x.setSelectionRange(n, n); } catch (e) {} } }
 itemsEl.addEventListener('change', e => {
   const t = e.target; if (!t.dataset || !t.dataset.ck) return;
@@ -1478,7 +1562,7 @@ itemsEl.addEventListener('focusout', e => {
   t.contentEditable = 'false';
   const it = find(t.closest('.it').dataset.id);
   if (it && it.type === 'text' && !it.text.trim()) { board.items = board.items.filter(i => i !== it); syncSel(); undoS.pop(); updHist(); renderItems(); changed(); }
-  else if (it && it.type === 'text') { t.innerHTML = it.html ? cleanHTML(it.html) : rich(it.text); measure(); }
+  else if (it && it.type === 'text') { t.innerHTML = it.html ? cleanHTML(it.html) : lines(it.text, rich); hangLines(t); measure(); }
 });
 
 /* ---------- drop & paste ---------- */
@@ -1568,15 +1652,31 @@ $('#penrow').addEventListener('click', e => {
 $('#fontsel').innerHTML = FONTS.map(([v, l]) => `<option value="${v}"${v ? ` style="font-family:${fstack(v)}"` : ''}>${l}</option>`).join('');
 ['pointerdown', 'mousedown', 'focus'].forEach(ev => $('#fontsel').addEventListener(ev, () => { const r = selInText(); if (r) savedSel = r; else if (ev !== 'focus') savedSel = null; }));
 $('#fontsel').addEventListener('change', e => { if (savedSel) { const r = savedSel; savedSel = null; if (sizeSelection(0, e.target.value, r)) return; } const it = sel && find(sel); if (!it) return; pushHist(); if (e.target.value) it.font = e.target.value; else delete it.font; renderItems(); changed(); });
-['pointerdown', 'mousedown'].forEach(ev => $('#stylerow').addEventListener(ev, e => { if (e.target.closest('[data-fs],[data-edit],[data-nc]')) e.preventDefault(); }));
+const BASE_PX = { title: 66, bold: 40, hand: 18, body: 13, type: 15 };
+function basePx(it) { return it.type === 'note' ? 15 : BASE_PX[it.style || 'hand'] || 16; }
+let fsSel = null;
+['pointerdown', 'mousedown', 'focus'].forEach(ev => $('#fsnum').addEventListener(ev, () => { const r = selInText(); if (r) fsSel = r; else if (ev !== 'focus') fsSel = null; }));
+function applyFsNum() {
+  const it = sel && find(sel), px = parseFloat($('#fsnum').value); if (!it || !(px > 0)) return;
+  const v = Math.min(400, Math.max(4, px)), base = basePx(it);
+  if (fsSel) { const r = fsSel; fsSel = null; if (sizeSelection(0, undefined, r, v / (base * (it.fs || 1)))) return; }
+  const f = Math.round(v / base * 1000) / 1000; if (Math.abs(f - (it.fs || 1)) < 0.001) return;
+  pushHist(); if (Math.abs(f - 1) < 0.001) delete it.fs; else it.fs = f; renderItems(); changed();
+}
+$('#fsnum').addEventListener('change', applyFsNum);
+$('#fsnum').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); applyFsNum(); e.target.blur(); } if (e.key === 'Escape') e.target.blur(); });
+$('#fsnum').addEventListener('blur', () => { const st = sel && find(sel); if (st) $('#fsnum').value = Math.round(basePx(st) * (st.fs || 1)); });
+['pointerdown', 'mousedown'].forEach(ev => $('#stylerow').addEventListener(ev, e => { if (e.target.closest('[data-fs],[data-edit],[data-nc],[data-al]')) e.preventDefault(); }));
 $('#stylerow').addEventListener('click', e => {
   const it0 = sel && find(sel); if (!it0) return;
   if (e.target.closest('[data-edit]')) { editText(it0.id); return; }
   const ncb = e.target.closest('[data-nc]');
   if (ncb && it0.type === 'note') { pushHist(); if (ncb.dataset.nc) it0.nc = ncb.dataset.nc; else delete it0.nc; const nel = itemsEl.querySelector(`[data-id="${it0.id}"]`); if (nel) { nel.style.setProperty('--nc', it0.nc || ''); if (!it0.nc) nel.style.removeProperty('--nc'); nel.classList.toggle('dark', darkNC(it0.nc)); } markSel(); changed(); return; }
+  const alb = e.target.closest('[data-al]');
+  if (alb) { pushHist(); if (it0.al === alb.dataset.al) delete it0.al; else it0.al = alb.dataset.al; const ael = itemsEl.querySelector(`[data-id="${it0.id}"]`); if (ael) { if (it0.al) ael.style.setProperty('--al', it0.al); else ael.style.removeProperty('--al'); } markSel(); changed(); return; }
   const z = e.target.closest('[data-fs]');
   if (z && sizeSelection(+z.dataset.fs)) return;
-  if (z) { pushHist(); const f = Math.min(5, Math.max(0.4, (it0.fs || 1) * (z.dataset.fs > 0 ? 1.15 : 1 / 1.15))); if (Math.abs(f - 1) < 0.03) delete it0.fs; else it0.fs = Math.round(f * 100) / 100; renderItems(); changed(); return; }
+  if (z) { pushHist(); const f = Math.min(30, Math.max(0.1, (it0.fs || 1) * (z.dataset.fs > 0 ? 1.15 : 1 / 1.15))); if (Math.abs(f - 1) < 0.03) delete it0.fs; else it0.fs = Math.round(f * 100) / 100; renderItems(); changed(); return; }
   const b = e.target.closest('[data-st]'), it = it0; if (!b || it.type !== 'text') return; pushHist(); it.style = b.dataset.st; renderItems(); changed(); });
 $('#grp').onclick = toggleGroup;
 $('#undo').onclick = doUndo; $('#redo').onclick = doRedo; $('#del').onclick = removeSel; $('#dup').onclick = duplicate;
