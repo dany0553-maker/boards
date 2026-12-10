@@ -55,12 +55,12 @@ button{cursor:pointer}
 #world{position:absolute;left:0;top:0;transform-origin:0 0}
 #items{position:absolute;left:0;top:0}
 #stage.t-pen #items,#stage.t-marker #items,#stage.t-eraser #items,#stage.t-hand #items{pointer-events:none}
-#ink,#mark{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;pointer-events:none}
-#mark{mix-blend-mode:multiply}:root[data-theme=dark] #mark{mix-blend-mode:screen}@media(prefers-color-scheme:dark){:root:not([data-theme=light]) #mark{mix-blend-mode:screen}}
+#ink,#mark,#markd{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;pointer-events:none}
+#mark{mix-blend-mode:multiply}#markd{mix-blend-mode:screen}
 #kbox{position:absolute;display:none;outline:1.5px dashed var(--blue);outline-offset:6px;pointer-events:none}
 #kbox.show{display:block}
 #kbox .rot{display:block;pointer-events:auto}
-#ink path,#mark path{fill:none;stroke-linecap:round;stroke-linejoin:round}
+#ink path,#mark path,#markd path{fill:none;stroke-linecap:round;stroke-linejoin:round}
 .it{position:absolute}
 .it.on{outline:1.5px dashed var(--blue);outline-offset:6px}
 .rz{position:absolute;right:-8px;bottom:-8px;width:14px;height:14px;border-radius:50%;background:var(--paper);border:1.5px solid var(--blue);cursor:nwse-resize;display:none;touch-action:none;z-index:2}
@@ -245,7 +245,7 @@ body.rotating,body.rotating *{cursor:grabbing!important}
 .sec{border:.8px solid var(--ink)}
 #drawer h2,.dlg h3{font-family:var(--serif);font-weight:400;letter-spacing:-.01em}
 #marq{position:absolute;border:1px dashed var(--navy);background:color-mix(in srgb,var(--navy) 6%,transparent);pointer-events:none}
-#ink path.sk,#mark path.sk{stroke:var(--navy)!important;stroke-opacity:1!important}
+#ink path.sk,#mark path.sk,#markd path.sk{stroke:var(--navy)!important;stroke-opacity:1!important}
 
 /* Reisinger fonts (from the user's own font folder) */
 @font-face{font-family:'R Amir';src:url('fonts/Reisinger-Amir-Regular.otf') format('opentype');font-weight:400;font-display:swap}
@@ -317,7 +317,7 @@ body.rotating,body.rotating *{cursor:grabbing!important}
 </header>
 
 <main id="stage" class="t-select">
-  <div id="world"><div id="items"></div><svg id="mark"></svg><svg id="ink"></svg><div id="kbox"><div class="rot" title="Rotate (Shift: 15° steps)"></div></div></div>
+  <div id="world"><div id="items"></div><svg id="mark"></svg><svg id="markd"></svg><svg id="ink"></svg><div id="kbox"><div class="rot" title="Rotate (Shift: 15° steps)"></div></div></div>
 </main>
 
 <div id="dock">
@@ -364,7 +364,7 @@ body.rotating,body.rotating *{cursor:grabbing!important}
 <script>
 {
 const $ = s => document.querySelector(s);
-const stage = $('#stage'), world = $('#world'), itemsEl = $('#items'), inkEl = $('#ink'), markEl = $('#mark');
+const stage = $('#stage'), world = $('#world'), itemsEl = $('#items'), inkEl = $('#ink'), markEl = $('#mark'), markDEl = $('#markd');
 const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-5);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const FW = 240, FG = 16, SPAD = 18, STORY_H = 372;
@@ -626,7 +626,22 @@ function pathD(p) {
   const l = p[p.length - 1]; return d + `L${l[0]} ${l[1]}`;
 }
 const strokeEl = s => `<path${selK.has(s.id) ? ' class="sk"' : ''} d="${pathD(s.p)}" style="stroke:${s.c};stroke-width:${s.w}px${s.o ? ';stroke-opacity:' + s.o + ';stroke-linecap:butt' : ''}"/>`;
-function renderInk() { markEl.innerHTML = board.strokes.filter(s => s.o).map(strokeEl).join(''); inkEl.innerHTML = board.strokes.filter(s => !s.o).map(strokeEl).join(''); updKbox(); }
+function lightAt(x, y) {   // is the surface under this screen point light? (decides how the highlighter blends)
+  const lum = c => { const m = c && c.match(/[\d.]+/g); if (!m || (m.length > 3 && +m[3] < 0.5)) return null; return (0.299 * m[0] + 0.587 * m[1] + 0.114 * m[2]) / 255; };
+  const inside = el => { const r = el.getBoundingClientRect(); return r.width && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom; };
+  for (const it of [...itemsEl.children].reverse()) {
+    if (!inside(it)) continue;
+    let L = null; for (const n of [it, ...it.querySelectorAll('*')]) { if (n.closest('svg') && n.tagName !== 'svg') continue; if (!inside(n)) continue; const v = lum(getComputedStyle(n).backgroundColor); if (v !== null) L = v; }
+    if (L !== null) return L > 0.45;
+  }
+  const v = lum(getComputedStyle(stage).backgroundColor); return v === null ? true : v > 0.45;
+}
+function placeMark(path) {   // light surface → multiply (text stays dark); dark surface → screen (light text stays light)
+  const r = path.getBoundingClientRect(); if (!r.width && !r.height) return;
+  const tgt = lightAt(r.left + r.width / 2, r.top + r.height / 2) ? markEl : markDEl;
+  if (path.parentNode !== tgt) tgt.appendChild(path);
+}
+function renderInk() { markDEl.innerHTML = ''; markEl.innerHTML = board.strokes.filter(s => s.o).map(strokeEl).join(''); [...markEl.children].forEach(placeMark); inkEl.innerHTML = board.strokes.filter(s => !s.o).map(strokeEl).join(''); updKbox(); }
 function kBounds(list) {
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   for (const s of list) { const r = s.w / 2; for (const [x, y] of s.p) { if (x - r < x0) x0 = x - r; if (y - r < y0) y0 = y - r; if (x + r > x1) x1 = x + r; if (y + r > y1) y1 = y + r; } }
@@ -665,7 +680,7 @@ function markSel() {
   const grouped = n > 1 && gs.size === 1 && [...gs][0];
   $('#grp').disabled = n < 2; $('#grp').title = grouped ? 'Ungroup (Cmd/Ctrl+G)' : 'Group selected (Cmd/Ctrl+G)';
   $('#grp').classList.toggle('on', !!grouped);
-  if (inkEl.querySelector('.sk') || markEl.querySelector('.sk') || selK.size) renderInk(); else updKbox();
+  if (inkEl.querySelector('.sk') || markEl.querySelector('.sk') || markDEl.querySelector('.sk') || selK.size) renderInk(); else updKbox();
 }
 function groupMembers(g) { return { items: board.items.filter(i => i.g === g).map(i => i.id), strokes: board.strokes.filter(s => s.g === g).map(s => s.id) }; }
 function select(id, add = false) {
@@ -1293,7 +1308,7 @@ stage.addEventListener('pointerdown', e => {
     const m = tool === 'marker';
     act = { kind: 'draw', s: { id: uid(), c: m ? markColor : penColor, w: m ? markSize : penSize, p: [[round(p.x), round(p.y)]] } };
     if (m) act.s.o = 0.42;
-    { const L = act.s.o ? markEl : inkEl; L.insertAdjacentHTML('beforeend', strokeEl(act.s)); tempPath = L.lastElementChild; } cap(); e.preventDefault(); return;
+    { const L = act.s.o ? (lightAt(e.clientX, e.clientY) ? markEl : markDEl) : inkEl; L.insertAdjacentHTML('beforeend', strokeEl(act.s)); tempPath = L.lastElementChild; } cap(); e.preventDefault(); return;
   }
   if (tool === 'eraser') { pushHist(); act = { kind: 'erase', hit: false }; eraseAt(p); cap(); e.preventDefault(); return; }
   if (PLACE[tool]) { const nid = placeAt(tool, p); if (nid) { act = { kind: 'edit', id: nid }; e.preventDefault(); } return; }
