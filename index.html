@@ -1271,6 +1271,31 @@ itemsEl.addEventListener('input', e => {
   if (it.type === 'av' && t.tagName === 'TEXTAREA') { autoH(t); it.h = el.offsetHeight; }
   changed();
 });
+/* lists: Enter on a line that starts with -, *, •, – or 1. continues the list; Enter on an empty item ends it */
+function textBefore(ed) {
+  const s = getSelection(); if (!s.rangeCount) return null;
+  const r = s.getRangeAt(0); if (!r.collapsed || !ed.contains(r.startContainer)) return null;
+  const pre = document.createRange(); pre.selectNodeContents(ed); pre.setEnd(r.startContainer, r.startOffset);
+  let out = '';
+  (function walk(n, top) {
+    for (const c of n.childNodes) {
+      if (c.nodeType === 3) out += c.data;
+      else if (c.nodeName === 'BR') out += '\n';
+      else { if ((c.nodeName === 'DIV' || c.nodeName === 'P') && out && !out.endsWith('\n')) out += '\n'; walk(c); }
+    }
+  })(pre.cloneContents());
+  return out;
+}
+itemsEl.addEventListener('keydown', e => {
+  if (e.key !== 'Enter' || e.shiftKey || e.isComposing) return;
+  const ed = e.target.closest && e.target.closest('.txt'); if (!ed || !ed.isContentEditable) return;
+  const before = textBefore(ed); if (before == null) return;
+  const line = before.split('\n').pop(), m = line.match(/^(\s*)([-*\u2022\u2013]|(\d+)([.)]))(\s+)/); if (!m) return;
+  e.preventDefault();
+  if (!line.slice(m[0].length).trim()) { for (let i = 0; i < m[0].length; i++) document.execCommand('delete'); return; }
+  const mark = m[3] ? (+m[3] + 1) + m[4] : m[2];
+  document.execCommand('insertText', false, '\n' + m[1] + mark + m[5]);
+});
 itemsEl.addEventListener('focusout', e => {
   const t = e.target; if (!t.classList.contains('txt')) return;
   t.contentEditable = 'false';
