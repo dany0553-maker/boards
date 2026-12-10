@@ -467,8 +467,8 @@ function mediaHTML(src, kind) {
 function itemHTML(it) {
   const on = selS.has(it.id) ? ' on' : '', pos = `left:${it.x}px;top:${it.y}px;`, rz = '<i class="rz"></i>';
   switch (it.type) {
-    case 'text': return `<div class="it text ${it.style || 'hand'}${on}" data-id="${it.id}" style="${pos}width:${it.w}px${it.fs ? `;--fs:${it.fs}` : ''}"><div class="txt" dir="auto"${ff(it)}>${rich(it.text)}</div>${rz}</div>`;
-    case 'note': return `<div class="it note${on}" data-id="${it.id}" style="${pos}width:${it.w}px;height:${it.h}px;--r:${it.r || 0}deg${it.fs ? `;--fs:${it.fs}` : ''}"><div class="paper"><div class="txt" dir="auto"${ff(it)}>${esc(it.text)}</div></div>${rz}</div>`;
+    case 'text': return `<div class="it text ${it.style || 'hand'}${on}" data-id="${it.id}" style="${pos}width:${it.w}px${it.fs ? `;--fs:${it.fs}` : ''}"><div class="txt" dir="auto"${ff(it)}>${it.html ? cleanHTML(it.html) : rich(it.text)}</div>${rz}</div>`;
+    case 'note': return `<div class="it note${on}" data-id="${it.id}" style="${pos}width:${it.w}px;height:${it.h}px;--r:${it.r || 0}deg${it.fs ? `;--fs:${it.fs}` : ''}"><div class="paper"><div class="txt" dir="auto"${ff(it)}>${it.html ? cleanHTML(it.html) : esc(it.text)}</div></div>${rz}</div>`;
     case 'img': return `<div class="it img${tp(it)}${on}" data-id="${it.id}" style="${pos}width:${it.w}px;height:${it.h}px;--r:${it.r || 0}deg"><img ${srcAttr(it.src)} alt="">${capHTML(it)}${rz}</div>`;
     case 'video': return `<div class="it vid${tp(it)}${on}" data-id="${it.id}" style="${pos}width:${it.w}px;height:${it.h}px;--r:${it.r || 0}deg">${vidHTML(it.src)}<div class="grip"></div>${capHTML(it)}${rz}</div>`;
     case 'slot': return `<div class="it slot${tp(it)}${on}" data-id="${it.id}" data-act="slot" style="${pos}width:${it.w}px;height:${it.h}px;--r:${it.r || 0}deg"><span><span class="plus">+</span>Image or video</span>${capHTML(it)}${rz}</div>`;
@@ -967,11 +967,46 @@ function placeAt(t, p) {
   if (t === 'story') addItem({ id: uid(), type: 'story', x: p.x - 380, y: p.y - 60, title: 'Shots', frames: Array.from({ length: 3 }, blankFrame) });
   setTool('select');
 }
+/* rich size spans: only <span data-fs>, <br> and line <div>s survive */
+function cleanHTML(h) {
+  const t = document.createElement('template'); t.innerHTML = h; const out = document.createElement('div');
+  (function walk(src, dst) {
+    for (const n of src.childNodes) {
+      if (n.nodeType === 3) { dst.appendChild(document.createTextNode(n.data)); continue; }
+      if (n.nodeType !== 1) continue;
+      if (n.tagName === 'BR') { dst.appendChild(document.createElement('br')); continue; }
+      let el = null;
+      if (n.tagName === 'SPAN' && n.dataset.fs) { const f = Math.min(6, Math.max(0.3, +n.dataset.fs || 1)); el = document.createElement('span'); el.dataset.fs = f; el.style.fontSize = f + 'em'; }
+      else if (n.tagName === 'DIV' || n.tagName === 'P') el = document.createElement('div');
+      if (el) { walk(n, el); dst.appendChild(el); } else walk(n, dst);
+    }
+  })(t.content, out);
+  return out.innerHTML;
+}
+function sizeSelection(dir) {          // A- / A+ while words are selected inside a text or note: size only those words
+  const s = getSelection(); if (!s.rangeCount) return false;
+  const r = s.getRangeAt(0); if (r.collapsed) return false;
+  const base = r.commonAncestorContainer.nodeType === 1 ? r.commonAncestorContainer : r.commonAncestorContainer.parentElement;
+  const ed = base && base.closest('.txt'); if (!ed || !ed.isContentEditable) return false;
+  const it = find(ed.closest('.it').dataset.id); if (!it) return false;
+  pushHist();
+  let sp = base.closest('span[data-fs]');
+  if (!(sp && ed.contains(sp) && sp.textContent === r.toString())) {
+    sp = document.createElement('span'); sp.dataset.fs = '1'; sp.appendChild(r.extractContents()); r.insertNode(sp);
+    sp.querySelectorAll('span[data-fs]').forEach(x => { const k = +x.dataset.fs || 1; x.dataset.fs = k; });
+  }
+  const f = Math.min(6, Math.max(0.3, Math.round((+sp.dataset.fs || 1) * (dir > 0 ? 1.15 : 1 / 1.15) * 100) / 100));
+  sp.dataset.fs = f; sp.style.fontSize = f + 'em';
+  const nr = document.createRange(); nr.selectNodeContents(sp); s.removeAllRanges(); s.addRange(nr);
+  it.text = ed.innerText.replace(/\n$/, ''); it.html = cleanHTML(ed.innerHTML);
+  if (it.type === 'text') measure();
+  changed(); return true;
+}
 function editText(id) {
   const el = itemsEl.querySelector(`[data-id="${id}"] .txt`); if (!el) return;
   try { el.contentEditable = 'plaintext-only'; } catch (e) {}
   if (!el.isContentEditable) el.contentEditable = 'true';
-  const it0 = find(id); if (it0 && it0.type === 'text') el.textContent = it0.text;
+  const it0 = find(id); if (it0 && it0.type === 'text') { if (it0.html) el.innerHTML = cleanHTML(it0.html); else el.textContent = it0.text; }
   el.dataset.hist = '1'; pushHist(); el.focus();
   const r = document.createRange(); r.selectNodeContents(el); r.collapse(false); const s = getSelection(); s.removeAllRanges(); s.addRange(r);
 }
@@ -1224,7 +1259,7 @@ itemsEl.addEventListener('focusin', e => {
 itemsEl.addEventListener('input', e => {
   const el = e.target.closest('.it'); if (!el) return; const it = find(el.dataset.id); if (!it) return;
   const t = e.target;
-  if (t.classList.contains('txt')) { it.text = t.innerText.replace(/\n$/, ''); if (it.type === 'text') it.h = el.offsetHeight; }
+  if (t.classList.contains('txt')) { it.text = t.innerText.replace(/\n$/, ''); if (t.querySelector('span[data-fs]')) it.html = cleanHTML(t.innerHTML); else delete it.html; if (it.type === 'text') it.h = el.offsetHeight; }
   else if (t.dataset.cf) {
     const row = t.closest('.swr'), c = it.cols[+row.dataset.ci];
     c[t.dataset.cf] = t.value;
@@ -1241,7 +1276,7 @@ itemsEl.addEventListener('focusout', e => {
   t.contentEditable = 'false';
   const it = find(t.closest('.it').dataset.id);
   if (it && it.type === 'text' && !it.text.trim()) { board.items = board.items.filter(i => i !== it); syncSel(); undoS.pop(); updHist(); renderItems(); changed(); }
-  else if (it && it.type === 'text') { t.innerHTML = rich(it.text); measure(); }
+  else if (it && it.type === 'text') { t.innerHTML = it.html ? cleanHTML(it.html) : rich(it.text); measure(); }
 });
 
 /* ---------- drop & paste ---------- */
@@ -1321,10 +1356,12 @@ $('#penrow').addEventListener('click', e => {
 });
 $('#fontsel').innerHTML = FONTS.map(([v, l]) => `<option value="${v}"${v ? ` style="font-family:${fstack(v)}"` : ''}>${l}</option>`).join('');
 $('#fontsel').addEventListener('change', e => { const it = sel && find(sel); if (!it) return; pushHist(); if (e.target.value) it.font = e.target.value; else delete it.font; renderItems(); changed(); });
+['pointerdown', 'mousedown'].forEach(ev => $('#stylerow').addEventListener(ev, e => { if (e.target.closest('[data-fs],[data-edit]')) e.preventDefault(); }));
 $('#stylerow').addEventListener('click', e => {
   const it0 = sel && find(sel); if (!it0) return;
   if (e.target.closest('[data-edit]')) { editText(it0.id); return; }
   const z = e.target.closest('[data-fs]');
+  if (z && sizeSelection(+z.dataset.fs)) return;
   if (z) { pushHist(); const f = Math.min(5, Math.max(0.4, (it0.fs || 1) * (z.dataset.fs > 0 ? 1.15 : 1 / 1.15))); if (Math.abs(f - 1) < 0.03) delete it0.fs; else it0.fs = Math.round(f * 100) / 100; renderItems(); changed(); return; }
   const b = e.target.closest('[data-st]'), it = it0; if (!b || it.type !== 'text') return; pushHist(); it.style = b.dataset.st; renderItems(); changed(); });
 $('#grp').onclick = toggleGroup;
