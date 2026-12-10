@@ -61,6 +61,11 @@ button{cursor:pointer}
 .it.on{outline:1.5px dashed var(--blue);outline-offset:6px}
 .rz{position:absolute;right:-8px;bottom:-8px;width:14px;height:14px;border-radius:50%;background:var(--paper);border:1.5px solid var(--blue);cursor:nwse-resize;display:none;touch-action:none;z-index:2}
 .it.on .rz{display:block}
+.rot{position:absolute;left:50%;top:-34px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:var(--paper);border:1.5px solid var(--blue);cursor:grab;display:none;touch-action:none;z-index:3}
+.rot::after{content:"";position:absolute;left:50%;top:100%;width:1.5px;height:19px;margin-left:-.75px;background:var(--blue);pointer-events:none}
+.it.on .rot{display:block}
+.sec .rot{display:none!important}
+body.rotating,body.rotating *{cursor:grabbing!important}
 .txt{white-space:pre-wrap;word-break:break-word;outline:none;unicode-bidi:plaintext;text-align:start;min-height:1.2em}
 .txt[contenteditable=true],.txt[contenteditable=plaintext-only]{cursor:text}
 .text{cursor:move}
@@ -538,6 +543,8 @@ function renderItems() {
     if (!c || c.sig !== sig) {
       const t = document.createElement('template'); t.innerHTML = itemHTML(it).trim();
       const el = t.content.firstElementChild; if (c) c.el.replaceWith(el);
+      if (it.type !== 'section') { const ro = document.createElement('div'); ro.className = 'rot'; ro.title = 'Rotate (Shift: 15° steps)'; el.appendChild(ro); }
+      if (it.ro) el.style.rotate = it.ro + 'deg';
       c = { el, sig }; elCache.set(it.id, c);
     }
     keep.add(it.id); els.push(c.el);
@@ -1213,6 +1220,7 @@ stage.addEventListener('pointerdown', e => {
   if (e.shiftKey && !(e.altKey || e.metaKey)) { select(it.id, true); return; }
   const wasSel = selS.size === 1 && selS.has(it.id) && !selK.size;
   if (!selS.has(it.id)) select(it.id);
+  if (tgt.classList.contains('rot')) { const rc = itEl.getBoundingClientRect(), cx = rc.left + rc.width / 2, cy = rc.top + rc.height / 2; act = { kind: 'rotate', it, el: itEl, cx, cy, a0: Math.atan2(e.clientY - cy, e.clientX - cx), r0: it.ro || 0, pushed: false }; document.body.classList.add('rotating'); cap(); e.preventDefault(); return; }
   if (tgt.classList.contains('rz')) { act = { kind: 'resize', it, sx: e.clientX, sy: e.clientY, w: it.w, h: it.h, ratio: (it.type === 'img' || it.type === 'video' || it.type === 'embed') ? it.h / it.w : 0, pushed: false }; cap(); e.preventDefault(); return; }
   const mi = new Set(), ms = new Set();
   for (const id of selS) { const o = find(id); if (!o) continue; mi.add(o); const k = childrenOf(o); k.items.forEach(x => mi.add(x)); k.strokes.forEach(x => ms.add(x)); }
@@ -1250,6 +1258,14 @@ stage.addEventListener('pointermove', e => {
     if (it.type !== 'text' && it.type !== 'palette') it.h = act.ratio ? nw * act.ratio : Math.max(60, act.h + dy);
     moveEl(it); if (it.type === 'text') measure(); return;
   }
+  if (act.kind === 'rotate') {
+    if (!act.pushed) { pushHist(); act.pushed = true; }
+    let r = act.r0 + (Math.atan2(e.clientY - act.cy, e.clientX - act.cx) - act.a0) * 180 / Math.PI;
+    if (e.shiftKey) r = Math.round(r / 15) * 15;
+    r = ((r % 360) + 540) % 360 - 180; r = Math.round(r * 10) / 10;
+    if (Math.abs(r) < 0.05) delete act.it.ro; else act.it.ro = r;
+    act.el.style.rotate = act.it.ro ? act.it.ro + 'deg' : ''; return;
+  }
   if (act.kind === 'move') {
     if (!act.moved) { if (Math.hypot(e.clientX - act.sx, e.clientY - act.sy) < 4) return; act.moved = true; pushHist(); if (act.dup) dupForDrag(act); }
     let mx = dx, my = dy;                 // Shift while dragging: stay on the X or the Y axis
@@ -1281,6 +1297,7 @@ function endPtr(e) {
     for (const s2 of board.strokes) if (s2.p.some(([x, y]) => inside(r, x, y))) { const m = s2.g ? groupMembers(s2.g) : { items: [], strokes: [s2.id] }; m.items.forEach(i => selS.add(i)); m.strokes.forEach(k => selK.add(k)); }
     syncSel(); markSel();
   }
+  else if (a.kind === 'rotate') { document.body.classList.remove('rotating'); if (a.pushed) changed(); }
   else if (a.kind === 'resize') { if (a.pushed) { renderItems(); changed(); } }
   else if (a.kind === 'move') {
     if (a.moved) changed();
