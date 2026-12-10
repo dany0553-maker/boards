@@ -137,6 +137,10 @@ button{cursor:pointer}
 .tool:disabled span{color:inherit}
 #penrow{display:none}
 #penrow.show{display:flex}
+#smrow{display:none;user-select:none;-webkit-user-select:none;align-items:center;gap:10px;padding:0 14px;height:44px;font:400 13px var(--sans);color:var(--ink)}
+#smrow.show{display:flex}
+#smrow input{width:170px;accent-color:var(--ink);margin:0}
+#smrow .smv{font:400 12px var(--mono);color:var(--mute);min-width:3ch;text-align:end}
 .sw{width:28px;height:28px;flex:none;border-radius:50%;border:1.5px solid var(--line);margin:8px 4px;padding:0}
 .sw.on{outline:2px solid var(--blue);outline-offset:2px}
 .sz{width:40px;height:44px;flex:none;border:0;background:transparent;border-radius:9px;display:flex;align-items:center;justify-content:center}
@@ -296,6 +300,7 @@ button{cursor:pointer}
 
 <div id="dock">
   <div class="row" id="penrow" aria-label="Colour and size"></div>
+  <div class="row" id="smrow" aria-label="Smoothing"><span>Smooth</span><input type="range" id="smooth" min="0" max="100" step="5" value="0" aria-label="Smooth the line"><span class="smv" id="smv">0</span></div>
   <div class="row" id="stylerow" aria-label="Text style"><button class="s-edit" data-edit="1">✎ Edit</button><button class="s-size" data-fs="-1" aria-label="Smaller text">A−</button><button class="s-size" data-fs="1" aria-label="Bigger text">A+</button><span class="sep"></span><button class="s-hand" data-st="hand">Handwriting</button><button class="s-title" data-st="title">Headline</button><button class="s-bold" data-st="bold">Bold</button><button class="s-body" data-st="body">Body</button><button class="s-type" data-st="type">Typewriter</button><select id="fontsel" aria-label="Font"></select><small>*word* = blue</small></div>
   <div class="row" id="tools">
     <button class="tool on" data-tool="select" title="Select and move (V)" aria-label="Select"><svg viewBox="0 0 24 24"><path d="M5 3l14 8-6 1.5L10 19z"/></svg><span>Select</span></button>
@@ -557,6 +562,7 @@ function markSel() {
   for (const el of itemsEl.children) el.classList.toggle('on', selS.has(el.dataset.id));
   const st = sel && find(sel), isT = !!(st && (st.type === 'text' || st.type === 'note') && tool === 'select' && selS.size === 1 && !selK.size);
   $('#stylerow').classList.toggle('show', isT);
+  if (board) syncSmoothRow();
   if (isT) { document.querySelectorAll('#stylerow [data-st]').forEach(b => { b.classList.toggle('on', b.dataset.st === (st.style || 'hand')); b.hidden = st.type === 'note'; }); $('#fontsel').value = st.font || ''; }
   const n = selS.size + selK.size;
   $('#del').disabled = $('#dup').disabled = !n;
@@ -961,6 +967,36 @@ function ask(title, text, input, okLabel, danger) {
 let hintT = null;
 function hint(t) { const h = $('#hint'); h.textContent = t; h.classList.add('show'); clearTimeout(hintT); hintT = setTimeout(() => h.classList.remove('show'), 2400); }
 
+/* ---------- line smoothing (Pen/Marker → Smooth slider) ---------- */
+let smoothLv = +lsGet('smooth') || 0, smHist = false;
+function smoothPts(raw, lv) {
+  if (lv <= 0 || raw.length < 3) return raw.map(q => [q[0], q[1]]);
+  const t = lv / 100, w = Math.max(1, Math.round(t * 10)), n = raw.length;
+  let a = raw.map((q, i) => { if (i === 0 || i === n - 1) return [q[0], q[1]]; let sx = 0, sy = 0, c = 0; for (let j = Math.max(0, i - w); j <= Math.min(n - 1, i + w); j++) { sx += raw[j][0]; sy += raw[j][1]; c++; } return [sx / c, sy / c]; });
+  const eps = t * 3;
+  const rdp = pts => {
+    if (pts.length < 3) return pts;
+    const [x1, y1] = pts[0], [x2, y2] = pts[pts.length - 1], L = Math.hypot(x2 - x1, y2 - y1) || 1; let dm = 0, ix = 0;
+    for (let i = 1; i < pts.length - 1; i++) { const d = Math.abs((y2 - y1) * pts[i][0] - (x2 - x1) * pts[i][1] + x2 * y1 - y2 * x1) / L; if (d > dm) { dm = d; ix = i; } }
+    if (dm > eps) { const l = rdp(pts.slice(0, ix + 1)), r = rdp(pts.slice(ix)); return l.slice(0, -1).concat(r); }
+    return [pts[0], pts[pts.length - 1]];
+  };
+  if (eps > 0.3) a = rdp(a);
+  for (let k = 0; k < 2 && a.length > 2; k++) { const o = [a[0]]; for (let i = 0; i < a.length - 1; i++) { const [x0, y0] = a[i], [x1, y1] = a[i + 1]; o.push([x0 * .75 + x1 * .25, y0 * .75 + y1 * .25], [x0 * .25 + x1 * .75, y0 * .25 + y1 * .75]); } o.push(a[a.length - 1]); a = o; }
+  return a.map(([x, y]) => [Math.round(x * 10) / 10, Math.round(y * 10) / 10]);
+}
+function applySmooth(s, lv) {              // keeps the hand-drawn points in s.raw, so the level can be changed later
+  if (!s.raw) { if (lv <= 0) return; s.raw = s.p.map(q => [q[0], q[1]]); }
+  const dx = s.p[0][0] - s.raw[0][0], dy = s.p[0][1] - s.raw[0][1];
+  if (dx || dy) s.raw = s.raw.map(([x, y]) => [x + dx, y + dy]);
+  s.p = smoothPts(s.raw, lv);
+  if (lv > 0) s.sm = lv; else { delete s.sm; delete s.raw; }
+}
+function syncSmoothRow() {
+  const dr = tool === 'pen' || tool === 'marker', sk = tool === 'select' && selK.size > 0;
+  $('#smrow').classList.toggle('show', dr || sk);
+  if (dr || sk) { const v = sk ? ((board.strokes.find(s => selK.has(s.id)) || {}).sm || 0) : smoothLv; $('#smooth').value = v; $('#smv').textContent = v; }
+}
 /* ---------- tools & items ---------- */
 const PLACE = { text: 'Click the page to write', note: 'Click the page to add a note', palette: 'Click the page to add a palette', slot: 'Click the page to add a photo frame', section: 'Click the page to add an area', story: 'Click the page to add a storyboard strip', check: 'Click the page to add a checklist' };
 function setTool(t) {
@@ -1229,7 +1265,7 @@ function endPtr(e) {
   if (pinch) { if (ptrs.size < 2) pinch = null; act = null; return; }
   if (!act) return;
   const a = act; act = null; stage.classList.remove('panning');
-  if (a.kind === 'draw') { board.strokes.push(a.s); tempPath = null; changed(); }
+  if (a.kind === 'draw') { if (smoothLv > 0) applySmooth(a.s, smoothLv); board.strokes.push(a.s); tempPath = null; if (a.s.sm) renderInk(); changed(); }
   else if (a.kind === 'erase') { if (a.hit) changed(); else { undoS.pop(); updHist(); } }
   else if (a.kind === 'marq') {
     a.el.remove();
@@ -1427,6 +1463,15 @@ function duplicate() {
 
 /* ---------- controls ---------- */
 $('#tools').addEventListener('click', e => { const b = e.target.closest('[data-tool]'); if (b) setTool(b.dataset.tool); });
+$('#smooth').addEventListener('input', e => {
+  const v = +e.target.value; $('#smv').textContent = v;
+  if (tool === 'select' && selK.size) {
+    if (!smHist) { pushHist(); smHist = true; }
+    board.strokes.forEach(s => { if (selK.has(s.id)) applySmooth(s, v); });
+    renderInk(); changed();
+  } else { smoothLv = v; lsSet('smooth', v); }
+});
+$('#smooth').addEventListener('change', () => { smHist = false; });
 $('#penrow').addEventListener('click', e => {
   const c = e.target.closest('[data-c]'), s = e.target.closest('[data-s]');
   if (tool === 'marker') { if (c) markColor = c.dataset.c; if (s) markSize = +s.dataset.s; }
