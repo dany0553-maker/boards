@@ -1111,7 +1111,7 @@ stage.addEventListener('pointerdown', e => {
   for (const id of selS) { const o = find(id); if (!o) continue; mi.add(o); const k = childrenOf(o); k.items.forEach(x => mi.add(x)); k.strokes.forEach(x => ms.add(x)); }
   for (const s2 of board.strokes) if (selK.has(s2.id)) ms.add(s2);
   const items = [...mi], strokes = [...ms], single = selS.size === 1 && !selK.size;
-  act = { kind: 'move', it, sx: e.clientX, sy: e.clientY, items, io: items.map(k => [k.x, k.y]), strokes, so: strokes.map(s2 => s2.p.map(q => [...q])), moved: false, pic: single && tgt.closest('[data-act=pic]'), slot: single && it.type === 'slot', tapEdit: wasSel && (it.type === 'text' || it.type === 'note') };
+  act = { kind: 'move', it, sx: e.clientX, sy: e.clientY, items, io: items.map(k => [k.x, k.y]), strokes, so: strokes.map(s2 => s2.p.map(q => [...q])), moved: false, pic: single && tgt.closest('[data-act=pic]'), slot: single && it.type === 'slot', tapEdit: wasSel && (it.type === 'text' || it.type === 'note'), dup: e.altKey || e.metaKey };
   cap(); e.preventDefault();
 });
 stage.addEventListener('pointermove', e => {
@@ -1144,7 +1144,7 @@ stage.addEventListener('pointermove', e => {
     moveEl(it); if (it.type === 'text') measure(); return;
   }
   if (act.kind === 'move') {
-    if (!act.moved) { if (Math.hypot(e.clientX - act.sx, e.clientY - act.sy) < 4) return; act.moved = true; pushHist(); }
+    if (!act.moved) { if (Math.hypot(e.clientX - act.sx, e.clientY - act.sy) < 4) return; act.moved = true; pushHist(); if (act.dup) dupForDrag(act); }
     act.items.forEach((k, i) => { k.x = act.io[i][0] + dx; k.y = act.io[i][1] + dy; moveEl(k); });
     if (act.strokes.length) { act.strokes.forEach((s2, i) => { s2.p = act.so[i].map(([x, y]) => [round(x + dx), round(y + dy)]); }); renderInk(); }
   }
@@ -1290,6 +1290,16 @@ function removeSel() {
   if (!selS.size && !selK.size) return; pushHist();
   board.items = board.items.filter(i => !selS.has(i.id)); board.strokes = board.strokes.filter(s => !selK.has(s.id));
   selS.clear(); selK.clear(); syncSel(); render(); changed();
+}
+function dupForDrag(a) {                 // Alt/Option or Cmd + drag: leave the originals, drag copies
+  const gmap = {}, ng = g => g ? (gmap[g] = gmap[g] || uid()) : undefined, idm = {};
+  const ci = a.items.map(i => { const c = JSON.parse(JSON.stringify(i)); c.id = uid(); idm[i.id] = c.id; if (c.g) c.g = ng(c.g); return c; });
+  const cs = a.strokes.map(k => { const c = JSON.parse(JSON.stringify(k)); c.id = uid(); idm[k.id] = c.id; if (c.g) c.g = ng(c.g); return c; });
+  board.items.push(...ci); board.strokes.push(...cs);
+  const ns = [...selS].map(id => idm[id]).filter(Boolean), nk = [...selK].map(id => idm[id]).filter(Boolean);
+  selS.clear(); selK.clear(); ns.forEach(i => selS.add(i)); nk.forEach(k => selK.add(k));
+  a.items = ci; a.strokes = cs; a.it = ci[0] || a.it; a.tapEdit = false;
+  syncSel(); render();
 }
 function duplicate() {
   const items = board.items.filter(i => selS.has(i.id)), strokes = board.strokes.filter(s => selK.has(s.id));
