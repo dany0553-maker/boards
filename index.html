@@ -56,11 +56,19 @@ button{cursor:pointer}
 #items{position:absolute;left:0;top:0}
 #stage.t-pen #items,#stage.t-marker #items,#stage.t-eraser #items,#stage.t-hand #items{pointer-events:none}
 #ink{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;pointer-events:none}
+#kbox{position:absolute;display:none;outline:1.5px dashed var(--blue);outline-offset:6px;pointer-events:none}
+#kbox.show{display:block}
+#kbox .rot{display:block;pointer-events:auto}
 #ink path{fill:none;stroke-linecap:round;stroke-linejoin:round}
 .it{position:absolute}
 .it.on{outline:1.5px dashed var(--blue);outline-offset:6px}
 .rz{position:absolute;right:-8px;bottom:-8px;width:14px;height:14px;border-radius:50%;background:var(--paper);border:1.5px solid var(--blue);cursor:nwse-resize;display:none;touch-action:none;z-index:2}
 .it.on .rz{display:block}
+.note.dark .txt{color:#f1efe9}
+#ncrow{display:flex;align-items:center;gap:6px;padding:0 6px}
+#ncrow[hidden]{display:none}
+#ncrow button{width:20px;height:20px;padding:0;border-radius:50%;border:1px solid #0000002a;cursor:pointer;flex:none}
+#ncrow button.on{outline:1.5px solid var(--ink);outline-offset:2px}
 .rot{position:absolute;left:50%;top:-34px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:var(--paper);border:1.5px solid var(--blue);cursor:grab;display:none;touch-action:none;z-index:3}
 .rot::after{content:"";position:absolute;left:50%;top:100%;width:1.5px;height:19px;margin-left:-.75px;background:var(--blue);pointer-events:none}
 .it.on .rot{display:block}
@@ -189,7 +197,7 @@ body.rotating,body.rotating *{cursor:grabbing!important}
 .text.body .txt{font:300 calc(13px*var(--fs,1))/1.7 var(--sans);color:var(--ink)}
 .text.type .txt{font:400 calc(15px*var(--fs,1))/1.6 var(--mono);color:var(--ink)}
 .note{background:transparent;padding:0;box-shadow:none;filter:drop-shadow(0 5px 5px #0000002e);transform:rotate(var(--r,0deg))}
-.note .paper{position:absolute;inset:0;background:#f4f2ec;padding:34px 22px 26px;overflow:hidden;clip-path:polygon(0 0,100% 0,100% 94%,96% 97%,92% 94%,87% 98%,82% 95%,76% 99%,71% 95%,65% 98%,59% 94%,53% 98%,47% 95%,41% 99%,35% 95%,29% 98%,23% 94%,17% 98%,11% 95%,6% 99%,0 95%)}
+.note .paper{position:absolute;inset:0;background:var(--nc,#f4f2ec);padding:34px 22px 26px;overflow:hidden;clip-path:polygon(0 0,100% 0,100% 94%,96% 97%,92% 94%,87% 98%,82% 95%,76% 99%,71% 95%,65% 98%,59% 94%,53% 98%,47% 95%,41% 99%,35% 95%,29% 98%,23% 94%,17% 98%,11% 95%,6% 99%,0 95%)}
 .note::before{content:"";position:absolute;top:-9px;left:50%;width:24px;height:24px;margin-left:-12px;border-radius:50%;background:radial-gradient(circle at 35% 32%,#f4f0e8,#d3cbbb 55%,#a39985);box-shadow:0 3px 4px #0005;z-index:2;transform:none}
 .note .txt{font:400 calc(15px*var(--fs,1))/1.7 var(--mono);color:#1c1c1c}
 .img,.vid,.slot{background:#f7f6f1;padding:10px 10px 12px;border:0;box-shadow:0 1px 1px #0000001a,0 10px 16px -12px #0007;transform:rotate(var(--r,0deg))}
@@ -300,13 +308,13 @@ body.rotating,body.rotating *{cursor:grabbing!important}
 </header>
 
 <main id="stage" class="t-select">
-  <div id="world"><div id="items"></div><svg id="ink"></svg></div>
+  <div id="world"><div id="items"></div><svg id="ink"></svg><div id="kbox"><div class="rot" title="Rotate (Shift: 15° steps)"></div></div></div>
 </main>
 
 <div id="dock">
   <div class="row" id="penrow" aria-label="Colour and size"></div>
   <div class="row" id="smrow" aria-label="Smoothing"><span>Smooth</span><input type="range" id="smooth" min="0" max="100" step="5" value="0" aria-label="Smooth the line"><span class="smv" id="smv">0</span></div>
-  <div class="row" id="stylerow" aria-label="Text style"><button class="s-edit" data-edit="1">✎ Edit</button><button class="s-size" data-fs="-1" aria-label="Smaller text">A−</button><button class="s-size" data-fs="1" aria-label="Bigger text">A+</button><span class="sep"></span><button class="s-hand" data-st="hand">Handwriting</button><button class="s-title" data-st="title">Headline</button><button class="s-bold" data-st="bold">Bold</button><button class="s-body" data-st="body">Body</button><button class="s-type" data-st="type">Typewriter</button><select id="fontsel" aria-label="Font"></select><small>*word* = blue</small></div>
+  <div class="row" id="stylerow" aria-label="Text style"><button class="s-edit" data-edit="1">✎ Edit</button><button class="s-size" data-fs="-1" aria-label="Smaller text">A−</button><button class="s-size" data-fs="1" aria-label="Bigger text">A+</button><span class="sep"></span><span id="ncrow" hidden></span><span class="sep nc-sep" hidden></span><button class="s-hand" data-st="hand">Handwriting</button><button class="s-title" data-st="title">Headline</button><button class="s-bold" data-st="bold">Bold</button><button class="s-body" data-st="body">Body</button><button class="s-type" data-st="type">Typewriter</button><select id="fontsel" aria-label="Font"></select><small>*word* = blue</small></div>
   <div class="row" id="tools">
     <button class="tool on" data-tool="select" title="Select and move (V)" aria-label="Select"><svg viewBox="0 0 24 24"><path d="M5 3l14 8-6 1.5L10 19z"/></svg><span>Select</span></button>
     <button class="tool" data-tool="hand" title="Pan the page (H, or Space + drag)" aria-label="Pan"><svg viewBox="0 0 24 24"><path d="M8 13V5.5a1.5 1.5 0 013 0V11m0-6.5a1.5 1.5 0 013 0V11m0-5a1.5 1.5 0 013 0v7c0 4-2.5 8-7 8-3 0-4.5-1.5-6-4l-2.5-4a1.6 1.6 0 012.7-1.7L8 15"/></svg><span>Pan</span></button>
@@ -494,7 +502,7 @@ function itemHTML(it) {
   const on = selS.has(it.id) ? ' on' : '', pos = `left:${it.x}px;top:${it.y}px;`, rz = '<i class="rz"></i>';
   switch (it.type) {
     case 'text': return `<div class="it text ${it.style || 'hand'}${on}" data-id="${it.id}" style="${pos}width:${it.w}px${it.fs ? `;--fs:${it.fs}` : ''}"><div class="txt" dir="auto"${ff(it)}>${it.html ? cleanHTML(it.html) : rich(it.text)}</div>${rz}</div>`;
-    case 'note': return `<div class="it note${on}" data-id="${it.id}" style="${pos}width:${it.w}px;height:${it.h}px;--r:${it.r || 0}deg${it.fs ? `;--fs:${it.fs}` : ''}"><div class="paper"><div class="txt" dir="auto"${ff(it)}>${it.html ? cleanHTML(it.html) : esc(it.text)}</div></div>${rz}</div>`;
+    case 'note': return `<div class="it note${darkNC(it.nc) ? ' dark' : ''}${on}" data-id="${it.id}" style="${pos}width:${it.w}px;height:${it.h}px;--r:${it.r || 0}deg${it.fs ? `;--fs:${it.fs}` : ''}${it.nc ? `;--nc:${it.nc}` : ''}"><div class="paper"><div class="txt" dir="auto"${ff(it)}>${it.html ? cleanHTML(it.html) : esc(it.text)}</div></div>${rz}</div>`;
     case 'img': return `<div class="it img${tp(it)}${on}" data-id="${it.id}" style="${pos}width:${it.w}px;height:${it.h}px;--r:${it.r || 0}deg"><img ${srcAttr(it.src)} alt="">${capHTML(it)}${rz}</div>`;
     case 'video': return `<div class="it vid${tp(it)}${on}" data-id="${it.id}" style="${pos}width:${it.w}px;height:${it.h}px;--r:${it.r || 0}deg">${vidHTML(it.src)}<div class="grip"></div>${capHTML(it)}${rz}</div>`;
     case 'slot': return `<div class="it slot${tp(it)}${on}" data-id="${it.id}" data-act="slot" style="${pos}width:${it.w}px;height:${it.h}px;--r:${it.r || 0}deg"><span><span class="plus">+</span>Image or video</span>${capHTML(it)}${rz}</div>`;
@@ -563,7 +571,31 @@ function pathD(p) {
   const l = p[p.length - 1]; return d + `L${l[0]} ${l[1]}`;
 }
 const strokeEl = s => `<path${selK.has(s.id) ? ' class="sk"' : ''} d="${pathD(s.p)}" style="stroke:${s.c};stroke-width:${s.w}px${s.o ? ';stroke-opacity:' + s.o + ';stroke-linecap:butt' : ''}"/>`;
-function renderInk() { inkEl.innerHTML = board.strokes.map(strokeEl).join(''); }
+function renderInk() { inkEl.innerHTML = board.strokes.map(strokeEl).join(''); updKbox(); }
+function kBounds(list) {
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const s of list) { const r = s.w / 2; for (const [x, y] of s.p) { if (x - r < x0) x0 = x - r; if (y - r < y0) y0 = y - r; if (x + r > x1) x1 = x + r; if (y + r > y1) y1 = y + r; } }
+  return { x0, y0, x1, y1 };
+}
+function updKbox() {
+  const kb = document.getElementById('kbox'); if (!kb || !board) return;
+  const list = board.strokes.filter(s => selK.has(s.id)), on = tool === 'select' && list.length && !selS.size;
+  kb.classList.toggle('show', !!on); if (!on) return;
+  const b = kBounds(list); kb.style.left = b.x0 + 'px'; kb.style.top = b.y0 + 'px'; kb.style.width = (b.x1 - b.x0) + 'px'; kb.style.height = (b.y1 - b.y0) + 'px';
+}
+function strokeAt(p) {                   // the drawn line under the pointer (topmost first)
+  const tol = 7 / view.z;
+  for (let i = board.strokes.length - 1; i >= 0; i--) {
+    const s = board.strokes[i], P = s.p, r = s.w / 2 + tol, r2 = r * r;
+    if (P.length === 1) { if ((P[0][0] - p.x) ** 2 + (P[0][1] - p.y) ** 2 < r2) return s; continue; }
+    for (let j = 1; j < P.length; j++) {
+      const [x1, y1] = P[j - 1], [x2, y2] = P[j], dx = x2 - x1, dy = y2 - y1, L = dx * dx + dy * dy;
+      let t = L ? ((p.x - x1) * dx + (p.y - y1) * dy) / L : 0; t = Math.max(0, Math.min(1, t));
+      const qx = x1 + t * dx - p.x, qy = y1 + t * dy - p.y; if (qx * qx + qy * qy < r2) return s;
+    }
+  }
+  return null;
+}
 function render() { renderItems(); renderInk(); }
 function markSel() {
   for (const el of itemsEl.children) el.classList.toggle('on', selS.has(el.dataset.id));
@@ -571,13 +603,14 @@ function markSel() {
   $('#stylerow').classList.toggle('show', isT);
   if (board) syncSmoothRow();
   if (isT) { document.querySelectorAll('#stylerow [data-st]').forEach(b => { b.classList.toggle('on', b.dataset.st === (st.style || 'hand')); b.hidden = st.type === 'note'; }); $('#fontsel').value = st.font || ''; }
+  if (isT) { const nt = st.type === 'note'; $('#ncrow').hidden = !nt; $('#stylerow .nc-sep').hidden = !nt; if (nt) $('#ncrow').innerHTML = NOTE_TINTS.map(([v, n, show]) => `<button data-nc="${v}" title="${n}" aria-label="${n}" class="${(st.nc || '') === v ? 'on' : ''}" style="background:${show || v}"></button>`).join(''); }
   const n = selS.size + selK.size;
   $('#del').disabled = $('#dup').disabled = !n;
   const gs = new Set([...[...selS].map(i => (find(i) || {}).g), ...board.strokes.filter(s => selK.has(s.id)).map(s => s.g)]);
   const grouped = n > 1 && gs.size === 1 && [...gs][0];
   $('#grp').disabled = n < 2; $('#grp').title = grouped ? 'Ungroup (Cmd/Ctrl+G)' : 'Group selected (Cmd/Ctrl+G)';
   $('#grp').classList.toggle('on', !!grouped);
-  if (inkEl.querySelector('.sk') || selK.size) renderInk();
+  if (inkEl.querySelector('.sk') || selK.size) renderInk(); else updKbox();
 }
 function groupMembers(g) { return { items: board.items.filter(i => i.g === g).map(i => i.id), strokes: board.strokes.filter(s => s.g === g).map(s => s.id) }; }
 function select(id, add = false) {
@@ -1004,6 +1037,8 @@ function syncSmoothRow() {
   $('#smrow').classList.toggle('show', dr || sk);
   if (dr || sk) { const v = sk ? ((board.strokes.find(s => selK.has(s.id)) || {}).sm || 0) : smoothLv; $('#smooth').value = v; $('#smv').textContent = v; }
 }
+const NOTE_TINTS = [['', 'Paper', '#f4f2ec'], ['#f6e7a1', 'Yellow'], ['#f3cdb6', 'Peach'], ['#f0c4cf', 'Pink'], ['#dacfea', 'Lilac'], ['#c9dbee', 'Blue'], ['#cfe6d5', 'Mint'], ['#d8d4cc', 'Stone'], ['#26262a', 'Charcoal']];
+const darkNC = c => c === '#26262a';
 /* ---------- tools & items ---------- */
 const PLACE = { text: 'Click the page to write', note: 'Click the page to add a note', palette: 'Click the page to add a palette', slot: 'Click the page to add a photo frame', section: 'Click the page to add an area', story: 'Click the page to add a storyboard strip', check: 'Click the page to add a checklist' };
 function setTool(t) {
@@ -1207,6 +1242,30 @@ stage.addEventListener('pointerdown', e => {
   }
   if (tool === 'eraser') { pushHist(); act = { kind: 'erase', hit: false }; eraseAt(p); cap(); e.preventDefault(); return; }
   if (PLACE[tool]) { const nid = placeAt(tool, p); if (nid) { act = { kind: 'edit', id: nid }; e.preventDefault(); } return; }
+  if (tgt.closest('#kbox .rot')) {
+    const list = board.strokes.filter(s => selK.has(s.id)), b = kBounds(list), cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2;
+    act = { kind: 'rotk', list, cx, cy, a0: Math.atan2(p.y - cy, p.x - cx), so: list.map(s => s.p.map(q => [...q])), sr: list.map(s => s.raw ? s.raw.map(q => [...q]) : null), pushed: false };
+    document.body.classList.add('rotating'); cap(); e.preventDefault(); return;
+  }
+  if (tool === 'select' && !tgt.closest('input,textarea,select,button,a,video,label,[contenteditable="true"],[contenteditable="plaintext-only"],.rz,.rot')) {
+    const hs = strokeAt(p);
+    if (hs) {
+      const a = document.activeElement; if (a && a !== document.body && a.blur) a.blur();
+      if (!selK.has(hs.id) || e.shiftKey) {
+        if (!e.shiftKey) { selS.clear(); selK.clear(); }
+        const m = hs.g ? groupMembers(hs.g) : { items: [], strokes: [hs.id] };
+        if (e.shiftKey && selK.has(hs.id)) { m.items.forEach(i => selS.delete(i)); m.strokes.forEach(k => selK.delete(k)); } else { m.items.forEach(i => selS.add(i)); m.strokes.forEach(k => selK.add(k)); }
+        syncSel(); markSel(); renderInk();
+        if (e.shiftKey && !(e.altKey || e.metaKey)) return;
+      }
+      const mi = new Set(), ms = new Set();
+      for (const id of selS) { const o = find(id); if (!o) continue; mi.add(o); const k = childrenOf(o); k.items.forEach(x => mi.add(x)); k.strokes.forEach(x => ms.add(x)); }
+      for (const s2 of board.strokes) if (selK.has(s2.id)) ms.add(s2);
+      const items = [...mi], strokes = [...ms];
+      act = { kind: 'move', it: null, sx: e.clientX, sy: e.clientY, items, io: items.map(k => [k.x, k.y]), strokes, so: strokes.map(s2 => s2.p.map(q => [...q])), moved: false, dup: e.altKey || e.metaKey };
+      cap(); e.preventDefault(); return;
+    }
+  }
   const itEl = tgt.closest('.it');
   if (!itEl) {
     const a = document.activeElement; if (a && a !== document.body && a.blur) a.blur();
@@ -1258,6 +1317,15 @@ stage.addEventListener('pointermove', e => {
     if (it.type !== 'text' && it.type !== 'palette') it.h = act.ratio ? nw * act.ratio : Math.max(60, act.h + dy);
     moveEl(it); if (it.type === 'text') measure(); return;
   }
+  if (act.kind === 'rotk') {
+    if (!act.pushed) { pushHist(); act.pushed = true; }
+    const q = toWorld(e.clientX, e.clientY);
+    let d = Math.atan2(q.y - act.cy, q.x - act.cx) - act.a0;
+    if (e.shiftKey) d = Math.round(d / (Math.PI / 12)) * (Math.PI / 12);
+    const c = Math.cos(d), s = Math.sin(d), rot = ([x, y]) => [round(act.cx + (x - act.cx) * c - (y - act.cy) * s), round(act.cy + (x - act.cx) * s + (y - act.cy) * c)];
+    act.list.forEach((k, i) => { k.p = act.so[i].map(rot); if (act.sr[i]) k.raw = act.sr[i].map(rot); });
+    renderInk(); return;
+  }
   if (act.kind === 'rotate') {
     if (!act.pushed) { pushHist(); act.pushed = true; }
     let r = act.r0 + (Math.atan2(e.clientY - act.cy, e.clientX - act.cx) - act.a0) * 180 / Math.PI;
@@ -1297,7 +1365,7 @@ function endPtr(e) {
     for (const s2 of board.strokes) if (s2.p.some(([x, y]) => inside(r, x, y))) { const m = s2.g ? groupMembers(s2.g) : { items: [], strokes: [s2.id] }; m.items.forEach(i => selS.add(i)); m.strokes.forEach(k => selK.add(k)); }
     syncSel(); markSel();
   }
-  else if (a.kind === 'rotate') { document.body.classList.remove('rotating'); if (a.pushed) changed(); }
+  else if (a.kind === 'rotate' || a.kind === 'rotk') { document.body.classList.remove('rotating'); if (a.pushed) changed(); }
   else if (a.kind === 'resize') { if (a.pushed) { renderItems(); changed(); } }
   else if (a.kind === 'move') {
     if (a.moved) changed();
@@ -1500,10 +1568,12 @@ $('#penrow').addEventListener('click', e => {
 $('#fontsel').innerHTML = FONTS.map(([v, l]) => `<option value="${v}"${v ? ` style="font-family:${fstack(v)}"` : ''}>${l}</option>`).join('');
 ['pointerdown', 'mousedown', 'focus'].forEach(ev => $('#fontsel').addEventListener(ev, () => { const r = selInText(); if (r) savedSel = r; else if (ev !== 'focus') savedSel = null; }));
 $('#fontsel').addEventListener('change', e => { if (savedSel) { const r = savedSel; savedSel = null; if (sizeSelection(0, e.target.value, r)) return; } const it = sel && find(sel); if (!it) return; pushHist(); if (e.target.value) it.font = e.target.value; else delete it.font; renderItems(); changed(); });
-['pointerdown', 'mousedown'].forEach(ev => $('#stylerow').addEventListener(ev, e => { if (e.target.closest('[data-fs],[data-edit]')) e.preventDefault(); }));
+['pointerdown', 'mousedown'].forEach(ev => $('#stylerow').addEventListener(ev, e => { if (e.target.closest('[data-fs],[data-edit],[data-nc]')) e.preventDefault(); }));
 $('#stylerow').addEventListener('click', e => {
   const it0 = sel && find(sel); if (!it0) return;
   if (e.target.closest('[data-edit]')) { editText(it0.id); return; }
+  const ncb = e.target.closest('[data-nc]');
+  if (ncb && it0.type === 'note') { pushHist(); if (ncb.dataset.nc) it0.nc = ncb.dataset.nc; else delete it0.nc; const nel = itemsEl.querySelector(`[data-id="${it0.id}"]`); if (nel) { nel.style.setProperty('--nc', it0.nc || ''); if (!it0.nc) nel.style.removeProperty('--nc'); nel.classList.toggle('dark', darkNC(it0.nc)); } markSel(); changed(); return; }
   const z = e.target.closest('[data-fs]');
   if (z && sizeSelection(+z.dataset.fs)) return;
   if (z) { pushHist(); const f = Math.min(5, Math.max(0.4, (it0.fs || 1) * (z.dataset.fs > 0 ? 1.15 : 1 / 1.15))); if (Math.abs(f - 1) < 0.03) delete it0.fs; else it0.fs = Math.round(f * 100) / 100; renderItems(); changed(); return; }
