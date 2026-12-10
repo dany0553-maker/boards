@@ -1210,7 +1210,7 @@ stage.addEventListener('pointerdown', e => {
   }
   const it = find(itEl.dataset.id); if (!it) return;
   if (tgt.closest('input,textarea,button,a,video,label,[contenteditable="true"],[contenteditable="plaintext-only"]')) { if (!selS.has(it.id)) select(it.id); return; }
-  if (e.shiftKey) { select(it.id, true); return; }
+  if (e.shiftKey && !(e.altKey || e.metaKey)) { select(it.id, true); return; }
   const wasSel = selS.size === 1 && selS.has(it.id) && !selK.size;
   if (!selS.has(it.id)) select(it.id);
   if (tgt.classList.contains('rz')) { act = { kind: 'resize', it, sx: e.clientX, sy: e.clientY, w: it.w, h: it.h, ratio: (it.type === 'img' || it.type === 'video' || it.type === 'embed') ? it.h / it.w : 0, pushed: false }; cap(); e.preventDefault(); return; }
@@ -1252,8 +1252,10 @@ stage.addEventListener('pointermove', e => {
   }
   if (act.kind === 'move') {
     if (!act.moved) { if (Math.hypot(e.clientX - act.sx, e.clientY - act.sy) < 4) return; act.moved = true; pushHist(); if (act.dup) dupForDrag(act); }
-    act.items.forEach((k, i) => { k.x = act.io[i][0] + dx; k.y = act.io[i][1] + dy; moveEl(k); });
-    if (act.strokes.length) { act.strokes.forEach((s2, i) => { s2.p = act.so[i].map(([x, y]) => [round(x + dx), round(y + dy)]); }); renderInk(); }
+    let mx = dx, my = dy;                 // Shift while dragging: stay on the X or the Y axis
+    if (e.shiftKey) { if (Math.abs(dx) >= Math.abs(dy)) my = 0; else mx = 0; }
+    act.items.forEach((k, i) => { k.x = act.io[i][0] + mx; k.y = act.io[i][1] + my; moveEl(k); });
+    if (act.strokes.length) { act.strokes.forEach((s2, i) => { s2.p = act.so[i].map(([x, y]) => [round(x + mx), round(y + my)]); }); renderInk(); }
   }
   if (act.kind === 'marq') {
     const p = toWorld(e.clientX, e.clientY); act.x1 = p.x; act.y1 = p.y;
