@@ -1037,8 +1037,8 @@ function syncSmoothRow() {
   $('#smrow').classList.toggle('show', dr || sk);
   if (dr || sk) { const v = sk ? ((board.strokes.find(s => selK.has(s.id)) || {}).sm || 0) : smoothLv; $('#smooth').value = v; $('#smv').textContent = v; }
 }
-const NOTE_TINTS = [['', 'Paper', '#f4f2ec'], ['#f6e7a1', 'Yellow'], ['#f3cdb6', 'Peach'], ['#f0c4cf', 'Pink'], ['#dacfea', 'Lilac'], ['#c9dbee', 'Blue'], ['#cfe6d5', 'Mint'], ['#d8d4cc', 'Stone'], ['#26262a', 'Charcoal']];
-const darkNC = c => c === '#26262a';
+const NOTE_TINTS = [['', 'Paper', '#f4f2ec'], ['#c6d8e0', 'Light blue'], ['#ebdca6', 'Yellow'], ['#cd887f', 'Red']];
+const darkNC = c => false;
 /* ---------- tools & items ---------- */
 const PLACE = { text: 'Click the page to write', note: 'Click the page to add a note', palette: 'Click the page to add a palette', slot: 'Click the page to add a photo frame', section: 'Click the page to add an area', story: 'Click the page to add a storyboard strip', check: 'Click the page to add a checklist' };
 function setTool(t) {
