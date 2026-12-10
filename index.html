@@ -64,14 +64,12 @@ button{cursor:pointer}
 .txt{white-space:pre-wrap;word-break:break-word;outline:none;unicode-bidi:plaintext;text-align:start;min-height:1.2em}
 .txt[contenteditable=true],.txt[contenteditable=plaintext-only]{cursor:text}
 .text{cursor:move}
-.text.hand .txt{font:200 17px/1.35 var(--hand);color:var(--blue)}
-.text.title .txt{font:200 46px/1.05 var(--sans);color:var(--ink);letter-spacing:-.02em}
-.text.body .txt{font:300 15px/1.7 var(--sans);color:var(--ink)}
-.text.body .txt::first-line{font-size:13px;font-weight:400;color:var(--ink);line-height:2.6}
+.text.hand .txt{font:200 calc(17px*var(--fs,1))/1.35 var(--hand);color:var(--blue)}
+.text.title .txt{font:200 calc(46px*var(--fs,1))/1.05 var(--sans);color:var(--ink);letter-spacing:-.02em}
+.text.body .txt{font:300 calc(15px*var(--fs,1))/1.7 var(--sans);color:var(--ink)}
 .note{background:var(--c);color:#2a2a2a;padding:20px 16px 14px;cursor:move;box-shadow:0 1px 2px #0000001a}
 .note::before{content:"";position:absolute;top:-11px;left:50%;width:78px;height:24px;margin-left:-39px;background:#ffffff8c;transform:rotate(-3deg);box-shadow:0 1px 2px #0000001a}
-.note .txt{font:200 16px/1.4 var(--hand);min-height:100%}
-.note .txt::first-line{font-weight:500}
+.note .txt{font:200 calc(16px*var(--fs,1))/1.4 var(--hand);min-height:100%}
 .cap{position:absolute;top:100%;left:0;width:100%;margin-top:7px;border:0;background:transparent;font:300 13px/1.3 var(--sans);color:var(--ink);padding:2px 0;outline:none;text-align:start}
 .cap::placeholder{color:var(--mute)}
 .cap:focus{border-bottom:1px solid var(--blue)}
@@ -175,18 +173,16 @@ button{cursor:pointer}
 #pname{font:400 21px/1 var(--serif);letter-spacing:-.01em}
 .tab{font-size:12px;letter-spacing:.05em}
 .tool.on{color:var(--navy);box-shadow:inset 0 -1.5px 0 var(--navy)}
-.text.title .txt{font:400 66px/.98 var(--serif);letter-spacing:-.015em;color:var(--ink)}
+.text.title .txt{font:400 calc(66px*var(--fs,1))/.98 var(--serif);letter-spacing:-.015em;color:var(--ink)}
 .text .txt em{font-style:normal;color:var(--navy)}
-.text.bold .txt{font:800 40px/.95 var(--sans);letter-spacing:-.025em;color:var(--ink)}
-.text.hand .txt{font:200 18px/1.45 var(--hand);color:var(--ink)}
-.text.body .txt{font:300 13px/1.7 var(--sans);color:var(--ink)}
-.text.body .txt::first-line{font-size:12px;font-weight:500;line-height:2.5;letter-spacing:.04em;color:var(--ink)}
-.text.type .txt{font:400 15px/1.6 var(--mono);color:var(--ink)}
+.text.bold .txt{font:800 calc(40px*var(--fs,1))/.95 var(--sans);letter-spacing:-.025em;color:var(--ink)}
+.text.hand .txt{font:200 calc(18px*var(--fs,1))/1.45 var(--hand);color:var(--ink)}
+.text.body .txt{font:300 calc(13px*var(--fs,1))/1.7 var(--sans);color:var(--ink)}
+.text.type .txt{font:400 calc(15px*var(--fs,1))/1.6 var(--mono);color:var(--ink)}
 .note{background:transparent;padding:0;box-shadow:none;filter:drop-shadow(0 5px 5px #0000002e);transform:rotate(var(--r,0deg))}
 .note .paper{position:absolute;inset:0;background:#f4f2ec;padding:34px 22px 26px;overflow:hidden;clip-path:polygon(0 0,100% 0,100% 94%,96% 97%,92% 94%,87% 98%,82% 95%,76% 99%,71% 95%,65% 98%,59% 94%,53% 98%,47% 95%,41% 99%,35% 95%,29% 98%,23% 94%,17% 98%,11% 95%,6% 99%,0 95%)}
 .note::before{content:"";position:absolute;top:-9px;left:50%;width:24px;height:24px;margin-left:-12px;border-radius:50%;background:radial-gradient(circle at 35% 32%,#f4f0e8,#d3cbbb 55%,#a39985);box-shadow:0 3px 4px #0005;z-index:2;transform:none}
-.note .txt{font:400 15px/1.7 var(--mono);color:#1c1c1c}
-.note .txt::first-line{font-weight:400}
+.note .txt{font:400 calc(15px*var(--fs,1))/1.7 var(--mono);color:#1c1c1c}
 .img,.vid,.slot{background:#f7f6f1;padding:10px 10px 12px;border:0;box-shadow:0 1px 1px #0000001a,0 10px 16px -12px #0007;transform:rotate(var(--r,0deg))}
 .vid .grip{top:10px;inset-inline:10px}
 .tape::before{content:"";position:absolute;top:-14px;left:50%;width:96px;height:28px;margin-left:-48px;background:var(--tape);transform:rotate(-3deg);clip-path:polygon(3% 0,97% 5%,100% 24%,96% 46%,100% 70%,97% 100%,4% 95%,0 76%,4% 52%,0 27%);z-index:3;pointer-events:none}
@@ -248,6 +244,9 @@ button{cursor:pointer}
 #stylerow{display:none}
 #stylerow.show{display:flex}
 #stylerow>*{flex:0 0 auto}
+#stylerow .s-edit{color:var(--navy);font:500 14px var(--sans)}
+#stylerow .s-size{font:500 15px var(--sans);padding:0 9px}
+#stylerow .sep{width:1px;background:var(--line);margin:6px 4px}
 #stylerow button{height:38px;border:0;background:transparent;padding:0 12px;white-space:nowrap;font-size:14px}
 #stylerow button.on{color:var(--navy);box-shadow:inset 0 -1.5px 0 var(--navy)}
 #stylerow .s-title{font:400 19px var(--serif)}
@@ -282,7 +281,7 @@ button{cursor:pointer}
 
 <div id="dock">
   <div class="row" id="penrow" aria-label="Colour and size"></div>
-  <div class="row" id="stylerow" aria-label="Text style"><button class="s-hand" data-st="hand">Handwriting</button><button class="s-title" data-st="title">Headline</button><button class="s-bold" data-st="bold">Bold</button><button class="s-body" data-st="body">Body</button><button class="s-type" data-st="type">Typewriter</button><select id="fontsel" aria-label="Font"></select><small>*word* = blue</small></div>
+  <div class="row" id="stylerow" aria-label="Text style"><button class="s-edit" data-edit="1">✎ Edit</button><button class="s-size" data-fs="-1" aria-label="Smaller text">A−</button><button class="s-size" data-fs="1" aria-label="Bigger text">A+</button><span class="sep"></span><button class="s-hand" data-st="hand">Handwriting</button><button class="s-title" data-st="title">Headline</button><button class="s-bold" data-st="bold">Bold</button><button class="s-body" data-st="body">Body</button><button class="s-type" data-st="type">Typewriter</button><select id="fontsel" aria-label="Font"></select><small>*word* = blue</small></div>
   <div class="row" id="tools">
     <button class="tool on" data-tool="select" title="Select and move (V)" aria-label="Select"><svg viewBox="0 0 24 24"><path d="M5 3l14 8-6 1.5L10 19z"/></svg><span>Select</span></button>
     <button class="tool" data-tool="hand" title="Pan the page (H, or Space + drag)" aria-label="Pan"><svg viewBox="0 0 24 24"><path d="M8 13V5.5a1.5 1.5 0 013 0V11m0-6.5a1.5 1.5 0 013 0V11m0-5a1.5 1.5 0 013 0v7c0 4-2.5 8-7 8-3 0-4.5-1.5-6-4l-2.5-4a1.6 1.6 0 012.7-1.7L8 15"/></svg><span>Pan</span></button>
@@ -468,8 +467,8 @@ function mediaHTML(src, kind) {
 function itemHTML(it) {
   const on = selS.has(it.id) ? ' on' : '', pos = `left:${it.x}px;top:${it.y}px;`, rz = '<i class="rz"></i>';
   switch (it.type) {
-    case 'text': return `<div class="it text ${it.style || 'hand'}${on}" data-id="${it.id}" style="${pos}width:${it.w}px"><div class="txt" dir="auto"${ff(it)}>${rich(it.text)}</div>${rz}</div>`;
-    case 'note': return `<div class="it note${on}" data-id="${it.id}" style="${pos}width:${it.w}px;height:${it.h}px;--r:${it.r || 0}deg"><div class="paper"><div class="txt" dir="auto"${ff(it)}>${esc(it.text)}</div></div>${rz}</div>`;
+    case 'text': return `<div class="it text ${it.style || 'hand'}${on}" data-id="${it.id}" style="${pos}width:${it.w}px${it.fs ? `;--fs:${it.fs}` : ''}"><div class="txt" dir="auto"${ff(it)}>${rich(it.text)}</div>${rz}</div>`;
+    case 'note': return `<div class="it note${on}" data-id="${it.id}" style="${pos}width:${it.w}px;height:${it.h}px;--r:${it.r || 0}deg${it.fs ? `;--fs:${it.fs}` : ''}"><div class="paper"><div class="txt" dir="auto"${ff(it)}>${esc(it.text)}</div></div>${rz}</div>`;
     case 'img': return `<div class="it img${tp(it)}${on}" data-id="${it.id}" style="${pos}width:${it.w}px;height:${it.h}px;--r:${it.r || 0}deg"><img ${srcAttr(it.src)} alt="">${capHTML(it)}${rz}</div>`;
     case 'video': return `<div class="it vid${tp(it)}${on}" data-id="${it.id}" style="${pos}width:${it.w}px;height:${it.h}px;--r:${it.r || 0}deg">${vidHTML(it.src)}<div class="grip"></div>${capHTML(it)}${rz}</div>`;
     case 'slot': return `<div class="it slot${tp(it)}${on}" data-id="${it.id}" data-act="slot" style="${pos}width:${it.w}px;height:${it.h}px;--r:${it.r || 0}deg"><span><span class="plus">+</span>Image or video</span>${capHTML(it)}${rz}</div>`;
@@ -960,8 +959,8 @@ function buildPenRow() {
 function addItem(it, hist = true) { if (hist) pushHist(); board.items.push(it); renderItems(); select(it.id); changed(); return it; }
 function placeAt(t, p) {
   const n = board.items.length;
-  if (t === 'text') { const it = addItem({ id: uid(), type: 'text', style: 'hand', x: p.x - 120, y: p.y - 16, w: 260, text: '' }); setTool('select'); setTimeout(() => editText(it.id), 20); return; }
-  if (t === 'note') { const it = addItem({ id: uid(), type: 'note', x: p.x - 95, y: p.y - 120, w: 190, h: 240, r: Math.round((Math.random() - .5) * 50) / 10, text: '' }); setTool('select'); setTimeout(() => editText(it.id), 20); return; }
+  if (t === 'text') { const it = addItem({ id: uid(), type: 'text', style: 'hand', x: p.x - 120, y: p.y - 16, w: 260, text: '' }); setTool('select'); return it.id; }
+  if (t === 'note') { const it = addItem({ id: uid(), type: 'note', x: p.x - 95, y: p.y - 120, w: 190, h: 240, r: Math.round((Math.random() - .5) * 50) / 10, text: '' }); setTool('select'); return it.id; }
   if (t === 'palette') addItem({ id: uid(), type: 'palette', x: p.x - 90, y: p.y - 60, w: 180, cap: 'Tones', cols: [{ n: 'Black', h: '#141414' }, { n: 'Grey', h: '#6E6E6E' }, { n: 'Mist', h: '#C9C6BF' }] });
   if (t === 'slot') addItem({ id: uid(), type: 'slot', x: p.x - 150, y: p.y - 120, w: 300, h: 240, cap: '', r: Math.round((Math.random() - .5) * 40) / 10 });
   if (t === 'section') addItem({ id: uid(), type: 'section', x: p.x - 220, y: p.y - 160, w: 440, h: 320, label: 'Area' });
@@ -1093,7 +1092,7 @@ stage.addEventListener('pointerdown', e => {
     inkEl.insertAdjacentHTML('beforeend', strokeEl(act.s)); tempPath = inkEl.lastElementChild; cap(); e.preventDefault(); return;
   }
   if (tool === 'eraser') { pushHist(); act = { kind: 'erase', hit: false }; eraseAt(p); cap(); e.preventDefault(); return; }
-  if (PLACE[tool]) { placeAt(tool, p); return; }
+  if (PLACE[tool]) { const nid = placeAt(tool, p); if (nid) { act = { kind: 'edit', id: nid }; e.preventDefault(); } return; }
   const itEl = tgt.closest('.it');
   if (!itEl) {
     const a = document.activeElement; if (a && a !== document.body && a.blur) a.blur();
@@ -1105,13 +1104,14 @@ stage.addEventListener('pointerdown', e => {
   const it = find(itEl.dataset.id); if (!it) return;
   if (tgt.closest('input,textarea,button,a,video,label,[contenteditable="true"],[contenteditable="plaintext-only"]')) { if (!selS.has(it.id)) select(it.id); return; }
   if (e.shiftKey) { select(it.id, true); return; }
+  const wasSel = selS.size === 1 && selS.has(it.id) && !selK.size;
   if (!selS.has(it.id)) select(it.id);
   if (tgt.classList.contains('rz')) { act = { kind: 'resize', it, sx: e.clientX, sy: e.clientY, w: it.w, h: it.h, ratio: (it.type === 'img' || it.type === 'video' || it.type === 'embed') ? it.h / it.w : 0, pushed: false }; cap(); e.preventDefault(); return; }
   const mi = new Set(), ms = new Set();
   for (const id of selS) { const o = find(id); if (!o) continue; mi.add(o); const k = childrenOf(o); k.items.forEach(x => mi.add(x)); k.strokes.forEach(x => ms.add(x)); }
   for (const s2 of board.strokes) if (selK.has(s2.id)) ms.add(s2);
   const items = [...mi], strokes = [...ms], single = selS.size === 1 && !selK.size;
-  act = { kind: 'move', it, sx: e.clientX, sy: e.clientY, items, io: items.map(k => [k.x, k.y]), strokes, so: strokes.map(s2 => s2.p.map(q => [...q])), moved: false, pic: single && tgt.closest('[data-act=pic]'), slot: single && it.type === 'slot' };
+  act = { kind: 'move', it, sx: e.clientX, sy: e.clientY, items, io: items.map(k => [k.x, k.y]), strokes, so: strokes.map(s2 => s2.p.map(q => [...q])), moved: false, pic: single && tgt.closest('[data-act=pic]'), slot: single && it.type === 'slot', tapEdit: wasSel && (it.type === 'text' || it.type === 'note') };
   cap(); e.preventDefault();
 });
 stage.addEventListener('pointermove', e => {
@@ -1177,7 +1177,9 @@ function endPtr(e) {
     if (a.moved) changed();
     else if (a.pic) { fileTarget = { story: a.it.id, fi: +a.pic.closest('.fr').dataset.fi }; pick(false); }
     else if (a.slot) { fileTarget = { slot: a.it.id }; pick(false); }
+    else if (a.tapEdit) editText(a.it.id);
   }
+  else if (a.kind === 'edit') editText(a.id);
 }
 stage.addEventListener('pointerup', endPtr);
 stage.addEventListener('pointercancel', endPtr);
@@ -1195,7 +1197,7 @@ stage.addEventListener('dblclick', e => {
   const t = e.target.closest('.text,.note');
   if (t) { editText(t.dataset.id); return; }
   if (e.target.closest('.it:not(.sec)') || e.target.closest('.sec .bar,.rz')) return;
-  placeAt('text', toWorld(e.clientX, e.clientY));
+  const nid = placeAt('text', toWorld(e.clientX, e.clientY)); if (nid) editText(nid);
 });
 itemsEl.addEventListener('click', e => {
   const b = e.target.closest('button[data-act]'); if (!b) return;
@@ -1309,7 +1311,12 @@ $('#penrow').addEventListener('click', e => {
 });
 $('#fontsel').innerHTML = FONTS.map(([v, l]) => `<option value="${v}"${v ? ` style="font-family:${fstack(v)}"` : ''}>${l}</option>`).join('');
 $('#fontsel').addEventListener('change', e => { const it = sel && find(sel); if (!it) return; pushHist(); if (e.target.value) it.font = e.target.value; else delete it.font; renderItems(); changed(); });
-$('#stylerow').addEventListener('click', e => { const b = e.target.closest('[data-st]'), it = sel && find(sel); if (!b || !it || it.type !== 'text') return; pushHist(); it.style = b.dataset.st; renderItems(); changed(); });
+$('#stylerow').addEventListener('click', e => {
+  const it0 = sel && find(sel); if (!it0) return;
+  if (e.target.closest('[data-edit]')) { editText(it0.id); return; }
+  const z = e.target.closest('[data-fs]');
+  if (z) { pushHist(); const f = Math.min(5, Math.max(0.4, (it0.fs || 1) * (z.dataset.fs > 0 ? 1.15 : 1 / 1.15))); if (Math.abs(f - 1) < 0.03) delete it0.fs; else it0.fs = Math.round(f * 100) / 100; renderItems(); changed(); return; }
+  const b = e.target.closest('[data-st]'), it = it0; if (!b || it.type !== 'text') return; pushHist(); it.style = b.dataset.st; renderItems(); changed(); });
 $('#grp').onclick = toggleGroup;
 $('#undo').onclick = doUndo; $('#redo').onclick = doRedo; $('#del').onclick = removeSel; $('#dup').onclick = duplicate;
 $('#addmedia').onclick = () => { const s = sel && find(sel); fileTarget = s && s.type === 'slot' ? { slot: s.id } : null; pick(!fileTarget); };
