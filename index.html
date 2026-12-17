@@ -293,6 +293,11 @@ body.rotating,body.rotating *{cursor:grabbing!important}
 .vload{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2}
 .emb .ebar{position:absolute;bottom:100%;left:0;right:0;height:26px;display:flex;align-items:center;justify-content:space-between;cursor:move;font:500 11px/1 var(--sans);letter-spacing:.04em;color:var(--mute)}
 .emb .ebar a{color:var(--navy);text-decoration:none;font-weight:400}
+.emb .ebar .gmq{flex:1;min-width:0;margin:0 10px 0 0;border:0;border-bottom:1px solid transparent;background:transparent;color:var(--ink);font:400 12px var(--sans);outline:none;padding:2px 0}
+.emb .ebar .gmq:focus,.emb .ebar .gmq:hover{border-bottom-color:var(--line)}
+.emb.gm iframe{background:var(--slot)}
+.epost.gmw{background:var(--slot)}
+.gmh{max-width:75%;text-align:center;font:400 13px/1.6 var(--sans);color:var(--mute)}
 #stylerow{display:none}
 #stylerow.show{display:flex}
 #stylerow>*{flex:0 0 auto}
@@ -582,10 +587,11 @@ function itemHTML(it) {
     }
     case 'embed': {
       if (!CAN_EMBED) return itemHTML({ ...it, type: 'link', w: 260, h: 110, title: EMB_NAME[it.e.p] + ' video' });
-      const live = liveEmb.has(it.id);
+      if (it.e.p === 'gm' && /^https?:/.test(it.e.q)) return `<div class="it emb gm${on}" data-id="${it.id}" style="${pos}width:${it.w}px;height:${it.h}px"><div class="ebar"><input class="gmq" data-gmq="1" value="" placeholder="📍 Type the place or address" aria-label="Place or address" dir="auto"><a href="${esc(it.url)}" target="_blank" rel="noopener">Open ↗</a></div><div class="epost gmw"><span class="gmh">📍<br>Short Maps link — type the place name or address above to show the map here</span></div>${capHTML(it)}${rz}</div>`;
+      const live = liveEmb.has(it.id) || it.e.p === 'gm';
       const body = live ? `<iframe src="${embedSrc(it.e, true)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`
         : `<div class="epost ${it.e.p}">${it.e.p === 'yt' ? `<img src="https://i.ytimg.com/vi/${esc(it.e.id)}/hqdefault.jpg" alt="" loading="lazy">` : `<span class="ename">${EMB_NAME[it.e.p]}</span>`}<button class="eplay" data-act="play" aria-label="Play">▶</button></div>`;
-      return `<div class="it emb${on}" data-id="${it.id}" style="${pos}width:${it.w}px;height:${it.h}px"><div class="ebar"><span>${EMB_NAME[it.e.p]}</span><a href="${esc(it.url)}" target="_blank" rel="noopener">Open ↗</a></div>${body}${capHTML(it)}${rz}</div>`;
+      return `<div class="it emb${it.e.p === 'gm' ? ' gm' : ''}${on}" data-id="${it.id}" style="${pos}width:${it.w}px;height:${it.h}px"><div class="ebar">${it.e.p === 'gm' ? `<input class="gmq" data-gmq="1" value="${esc(/^https?:/.test(it.e.q) ? '' : it.e.q)}" placeholder="📍 Place or address" aria-label="Place or address" dir="auto">` : `<span>${EMB_NAME[it.e.p]}</span>`}<a href="${esc(it.url)}" target="_blank" rel="noopener">Open ↗</a></div>${body}${capHTML(it)}${rz}</div>`;
     }
     case 'palette': return `<div class="it pal${on}" data-id="${it.id}" style="${pos}width:${it.w}px"><input class="ptitle" data-k="cap" value="${esc(it.cap)}" aria-label="Palette name">${it.cols.map((c, i) => `<div class="swr" data-ci="${i}"><label class="chip" title="Change colour" style="background:${esc(c.h)}"><input type="color" data-cf="h" value="${esc(c.h)}"></label><div class="meta"><input class="nm" data-cf="n" value="${esc(c.n)}" aria-label="Colour name"><span class="hx">${esc(c.h.toUpperCase())}</span></div><button class="dc" data-act="delc" title="Remove colour" aria-label="Remove colour">×</button></div>`).join('')}<button class="addc" data-act="addc">+ colour</button>${rz}</div>`;
     case 'section': return `<div class="it sec${on}" data-id="${it.id}" style="${pos}width:${it.w}px;height:${it.h}px;--lw:${Math.max(6, (it.label || '').length + 2)}ch"><div class="bar"><input class="lbl" data-k="label" value="${esc(it.label)}" aria-label="Area name"></div>${rz}</div>`;
@@ -922,11 +928,24 @@ function embedOf(url) {
   if (/(^|\.)instagram\.com$/.test(h) && (m = u.pathname.match(/^\/(?:[\w.]+\/)?(p|reel|reels|tv)\/([\w-]+)/))) return { p: 'ig', id: m[2], k: m[1] === 'p' ? 'p' : 'reel', v: true };
   if (/(^|\.)vimeo\.com$/.test(h) && (m = u.pathname.match(/(\d{6,})/))) return { p: 'vm', id: m[1], v: false };
   if (/(^|\.)tiktok\.com$/.test(h) && (m = u.pathname.match(/video\/(\d+)/))) return { p: 'tt', id: m[1], v: true };
+  if (h === 'maps.app.goo.gl' || (h === 'goo.gl' && u.pathname.startsWith('/maps')) || h === 'maps.google.com' || (/^google\.[a-z.]+$/.test(h) && u.pathname.startsWith('/maps'))) {   // Google Maps
+    let q = u.searchParams.get('q') || u.searchParams.get('query') || u.searchParams.get('destination') || '', z = 15;
+    if ((m = u.pathname.match(/\/(?:place|search)\/([^/@]+)/))) q = decodeURIComponent(m[1].replace(/\+/g, ' '));
+    if ((m = u.pathname.match(/@(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)(?:,(\d+(?:\.\d+)?)z)?/))) { if (m[3]) z = Math.round(+m[3]); if (!q) q = m[1] + ',' + m[2]; }
+    if (!q) q = url;
+    return { p: 'gm', q, z, v: false };
+  }
   return null;
 }
-const EMB_NAME = { yt: 'YouTube', ig: 'Instagram', vm: 'Vimeo', tt: 'TikTok' };
-const embedSrc = (e, auto) => e.p === 'yt' ? `https://www.youtube-nocookie.com/embed/${e.id}?rel=0&playsinline=1${auto ? '&autoplay=1' : ''}` : e.p === 'ig' ? `https://www.instagram.com/${e.k}/${e.id}/embed/` : e.p === 'vm' ? `https://player.vimeo.com/video/${e.id}` : `https://www.tiktok.com/embed/v2/${e.id}`;
-const embedSize = e => e.p === 'ig' ? [328, 600] : e.p === 'tt' ? [325, 580] : e.v ? [270, 480] : [480, 270];
+const EMB_NAME = { yt: 'YouTube', ig: 'Instagram', vm: 'Vimeo', tt: 'TikTok', gm: 'Google Maps' };
+const embedSrc = (e, auto) => e.p === 'gm' ? `https://maps.google.com/maps?q=${encodeURIComponent(e.q)}&z=${e.z || 15}&output=embed` : e.p === 'yt' ? `https://www.youtube-nocookie.com/embed/${e.id}?rel=0&playsinline=1${auto ? '&autoplay=1' : ''}` : e.p === 'ig' ? `https://www.instagram.com/${e.k}/${e.id}/embed/` : e.p === 'vm' ? `https://player.vimeo.com/video/${e.id}` : `https://www.tiktok.com/embed/v2/${e.id}`;
+const embedSize = e => e.p === 'gm' ? [440, 300] : e.p === 'ig' ? [328, 600] : e.p === 'tt' ? [325, 580] : e.v ? [270, 480] : [480, 270];
+itemsEl.addEventListener('change', e => {      // map: type a place or address to move the map
+  const t = e.target; if (!t.dataset || !t.dataset.gmq) return;
+  const el = t.closest('.it'), it = el && find(el.dataset.id); if (!it || !it.e) return;
+  pushHist(); it.e = { ...it.e, q: t.value.trim() || it.url }; renderItems(); changed();
+});
+itemsEl.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset && e.target.dataset.gmq) e.target.blur(); });
 function linkToEmbed(it) {
   const e = embedOf(it.url); if (!e) return false;
   const [w, h] = embedSize(e); Object.assign(it, { type: 'embed', e, w, h }); delete it.title; return true;
