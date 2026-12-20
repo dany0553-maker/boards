@@ -47,6 +47,10 @@ button{cursor:pointer}
 .tb:hover{border-color:var(--line)}
 .tb:focus-visible,.tool:focus-visible,.tab:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .tb svg,.tool svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.25;stroke-linecap:round;stroke-linejoin:round}
+#lock.on{color:var(--red)}
+body.locked #dock,body.locked #kbox,body.locked .rz,body.locked .rot{display:none!important}
+body.locked #items button:not([data-act=play]){visibility:hidden}
+body.locked #items [contenteditable],body.locked #items input:not([data-ck]),body.locked #items textarea,body.locked #items select{pointer-events:none}
 #zoomv{font-size:13px;min-width:42px;text-align:center;color:var(--mute)}
 #stage{position:fixed;inset:0;top:calc(58px + env(safe-area-inset-top));overflow:hidden;touch-action:none;background-color:var(--paper);background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .09 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");direction:ltr}
 #stage.t-pen,#stage.t-marker,#stage.t-eraser{cursor:crosshair}
@@ -331,6 +335,7 @@ body.rotating,body.rotating *{cursor:grabbing!important}
   <button class="tb" id="zout" title="Zoom out" aria-label="Zoom out"><svg viewBox="0 0 24 24"><path d="M6 12h12"/></svg></button>
   <span id="zoomv">100%</span>
   <button class="tb" id="zin" title="Zoom in" aria-label="Zoom in"><svg viewBox="0 0 24 24"><path d="M6 12h12M12 6v12"/></svg></button>
+  <button class="tb" id="lock" title="Lock – view only (pan, zoom, tick lists)" aria-label="Lock" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9.5"/><path d="M8 11V7.5a4 4 0 017.6-1.8"/></svg></button>
   <button class="tb" id="zfit" title="Fit to screen" aria-label="Fit to screen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
 </header>
 
@@ -1337,6 +1342,7 @@ stage.addEventListener('pointerdown', e => {
   if (ptrs.size > 2) return;
   const p = toWorld(e.clientX, e.clientY), tgt = e.target;
   const cap = () => { try { stage.setPointerCapture(e.pointerId); } catch (err) {} };
+  if (locked) { if (tgt.closest('input[data-ck],a,video,button[data-act=play]')) return; act = { kind: 'pan', sx: e.clientX, sy: e.clientY, vx: view.x, vy: view.y }; cap(); e.preventDefault(); return; }
   if (e.button === 1 || tool === 'hand' || spaceDown) { act = { kind: 'pan', sx: e.clientX, sy: e.clientY, vx: view.x, vy: view.y }; stage.classList.add('panning'); cap(); e.preventDefault(); return; }
   if (e.button !== 0 && e.pointerType === 'mouse') return;
   if (tool === 'pen' || tool === 'marker') {
@@ -1493,7 +1499,7 @@ function pick(multi) { $('#file').multiple = multi; $('#file').click(); }
 
 /* ---------- in-item edits ---------- */
 stage.addEventListener('dblclick', e => {
-  if (tool !== 'select') return;
+  if (tool !== 'select' || locked) return;
   const t = e.target.closest('.text,.note,.shp');
   if (t) { editText(t.dataset.id); return; }
   if (e.target.closest('.it:not(.sec)') || e.target.closest('.sec .bar,.rz')) return;
@@ -1642,7 +1648,7 @@ document.addEventListener('paste', e => {
 
 /* ---------- keyboard ---------- */
 document.addEventListener('keydown', e => {
-  if ($('#mask').classList.contains('show')) return;
+  if ($('#mask').classList.contains('show') || (locked && !typing())) return;
   const mod = e.ctrlKey || e.metaKey, k = (e.code && e.code.startsWith('Key')) ? e.code.slice(3).toLowerCase() : e.key.toLowerCase();
   if (mod && k === 'z' && !typing()) { e.preventDefault(); e.shiftKey ? doRedo() : doUndo(); return; }
   if (mod && k === 'y' && !typing()) { e.preventDefault(); doRedo(); return; }
@@ -1746,6 +1752,16 @@ $('#file').onchange = e => {
 $('#zin').onclick = () => { const r = sRect(); zoomAt(r.left + r.width / 2, r.top + r.height / 2, view.z * 1.25); };
 $('#zout').onclick = () => { const r = sRect(); zoomAt(r.left + r.width / 2, r.top + r.height / 2, view.z / 1.25); };
 $('#zfit').onclick = fit;
+let locked = false;
+function setLock(on, quiet) {      // view-only mode: pan/zoom, tick lists, open links — nothing moves
+  locked = !!on; document.body.classList.toggle('locked', locked);
+  const b = $('#lock'); b.classList.toggle('on', locked); b.setAttribute('aria-pressed', locked);
+  b.innerHTML = locked ? '<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9.5"/><path d="M8 11V7.5a4 4 0 018 0V11"/></svg>' : '<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9.5"/><path d="M8 11V7.5a4 4 0 017.6-1.8"/></svg>';
+  if (locked) { const a = document.activeElement; if (a && a !== document.body && a.blur) a.blur(); select(null); }
+  lsSet('lock', locked ? '1' : ''); if (!quiet) hint(locked ? 'Locked – view only' : 'Unlocked – editing on');
+}
+$('#lock').onclick = () => setLock(!locked);
+setLock(lsGet('lock') === '1', true);
 $('#pname').addEventListener('input', e => { if (!project) return; project.name = e.target.value || 'Project'; changed(); });
 $('#pname').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.blur(); });
 $('#tabs').addEventListener('click', e => { const t = e.target.closest('.tab'); if (!t || !project) return; if (t.dataset.act === 'addpage') { addPage(); return; } if (t.dataset.page !== page) openPage(t.dataset.page); });
