@@ -92,6 +92,9 @@ body.locked #items [contenteditable],body.locked #items input:not([data-ck]),bod
 .it.on .rot{display:block}
 .sec .rot{display:none!important}
 body.rotating,body.rotating *{cursor:grabbing!important}
+#rotv{position:fixed;z-index:30;pointer-events:none;font:500 12px/1 var(--sans);padding:5px 8px;background:var(--ink);color:var(--paper);display:none;transition:background .1s}
+#rotv.show{display:block}
+#rotv.snap{background:var(--blue);color:var(--paper)}
 .txt{text-align:var(--al,start)!important}
 .txt>div.li{padding-inline-start:var(--hi,1em);text-indent:calc(-1 * var(--hi,1em))}
 .txt{white-space:pre-wrap;word-break:break-word;outline:none;unicode-bidi:plaintext;text-align:start;min-height:1.2em}
@@ -384,6 +387,7 @@ body.rotating,body.rotating *{cursor:grabbing!important}
 <div id="mask"><div class="dlg" id="dlg"></div></div>
 <div id="connect"><div class="card"><h3>Connect <em style="font-style:normal;color:var(--navy)">Google Drive.</em></h3><p></p><button id="gconnect">Connect Google Drive</button></div></div>
 <div id="hint"></div>
+<div id="rotv"></div>
 <input type="file" id="file" accept="image/*,video/*" multiple hidden>
 <datalist id="shots"><option value="WS – WIDE SHOT"><option value="MS – MEDIUM SHOT"><option value="CU – CLOSE-UP"><option value="ECU – EXTREME CLOSE-UP"><option value="OTS – OVER THE SHOULDER"><option value="POV – POINT OF VIEW"><option value="INSERT – DETAIL"><option value="AS – ACTION SHOT"><option value="DRONE – AERIAL"></datalist>
 
@@ -1436,6 +1440,7 @@ stage.addEventListener('pointermove', e => {
     const q = toWorld(e.clientX, e.clientY);
     let d = Math.atan2(q.y - act.cy, q.x - act.cx) - act.a0;
     if (e.shiftKey) d = Math.round(d / (Math.PI / 12)) * (Math.PI / 12);
+    { const sd = snapRot(d * 180 / Math.PI); d = sd.r * Math.PI / 180; rotBadge(e, sd); }
     const c = Math.cos(d), s = Math.sin(d), rot = ([x, y]) => [round(act.cx + (x - act.cx) * c - (y - act.cy) * s), round(act.cy + (x - act.cx) * s + (y - act.cy) * c)];
     act.list.forEach((k, i) => { k.p = act.so[i].map(rot); if (act.sr[i]) k.raw = act.sr[i].map(rot); });
     renderInk(); return;
@@ -1444,6 +1449,7 @@ stage.addEventListener('pointermove', e => {
     if (!act.pushed) { pushHist(); act.pushed = true; }
     let r = act.r0 + (Math.atan2(e.clientY - act.cy, e.clientX - act.cx) - act.a0) * 180 / Math.PI;
     if (e.shiftKey) r = Math.round(r / 15) * 15;
+    { const sr = snapRot(r); r = sr.r; rotBadge(e, sr); }
     r = ((r % 360) + 540) % 360 - 180; r = Math.round(r * 10) / 10;
     if (Math.abs(r) < 0.05) delete act.it.ro; else act.it.ro = r;
     act.el.style.rotate = act.it.ro ? act.it.ro + 'deg' : ''; return;
@@ -1460,6 +1466,18 @@ stage.addEventListener('pointermove', e => {
     const st = act.el.style; st.left = Math.min(act.x0, p.x) + 'px'; st.top = Math.min(act.y0, p.y) + 'px'; st.width = Math.abs(p.x - act.x0) + 'px'; st.height = Math.abs(p.y - act.y0) + 'px'; st.borderWidth = (1 / view.z) + 'px';
   }
 });
+let lastSnap = false;
+function snapRot(r) {      // pull to 0 / 90 / 180 / 270 within a few degrees
+  const s = Math.round(r / 90) * 90, on = Math.abs(r - s) < 4;
+  return { r: on ? s : r, on };
+}
+function rotBadge(e, sr) {
+  const b = $('#rotv'), deg = ((Math.round(sr.r) % 360) + 360) % 360;
+  b.textContent = deg + '°'; b.className = 'show' + (sr.on ? ' snap' : '');
+  b.style.left = (e.clientX + 18) + 'px'; b.style.top = (e.clientY - 34) + 'px';
+  if (sr.on && !lastSnap && navigator.vibrate) try { navigator.vibrate(8); } catch (err) {}
+  lastSnap = sr.on;
+}
 function endPtr(e) {
   ptrs.delete(e.pointerId);
   if (pinch) { if (ptrs.size < 2) pinch = null; act = null; return; }
@@ -1479,7 +1497,7 @@ function endPtr(e) {
     for (const s2 of board.strokes) if (s2.p.some(([x, y]) => inside(r, x, y))) { const m = s2.g ? groupMembers(s2.g) : { items: [], strokes: [s2.id] }; m.items.forEach(i => selS.add(i)); m.strokes.forEach(k => selK.add(k)); }
     syncSel(); markSel();
   }
-  else if (a.kind === 'rotate' || a.kind === 'rotk') { document.body.classList.remove('rotating'); if (a.pushed) changed(); }
+  else if (a.kind === 'rotate' || a.kind === 'rotk') { document.body.classList.remove('rotating'); $('#rotv').className = ''; lastSnap = false; if (a.pushed) changed(); }
   else if (a.kind === 'resize') { if (a.pushed) { renderItems(); changed(); } }
   else if (a.kind === 'move') {
     if (a.moved) changed();
