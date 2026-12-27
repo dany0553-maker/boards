@@ -95,6 +95,24 @@ body.rotating,body.rotating *{cursor:grabbing!important}
 #rotv{position:fixed;z-index:30;pointer-events:none;font:500 12px/1 var(--sans);padding:5px 8px;background:var(--ink);color:var(--paper);display:none;transition:background .1s}
 #rotv.show{display:block}
 #rotv.snap{background:var(--blue);color:var(--paper)}
+#guidesb.on{color:var(--blue)}
+#gl{position:absolute;inset:0;pointer-events:none;z-index:5;overflow:hidden}
+.gd{position:absolute;pointer-events:auto;touch-action:none}
+.gd.v{top:0;bottom:0;width:9px;cursor:ew-resize}
+.gd.h{left:0;right:0;height:9px;cursor:ns-resize}
+.gd::after{content:"";position:absolute;background:#2bb8e6}
+.gd.v::after{left:4px;top:0;bottom:0;width:1px}
+.gd.h::after{top:4px;left:0;right:0;height:1px}
+.gd.hot::after{background:#ff3d7f}
+#rulerT,#rulerL{position:absolute;z-index:6;display:none;touch-action:none;background-color:var(--sheet);background-repeat:repeat-x,repeat-x;opacity:.96}
+#rulerT{left:0;right:0;top:0;height:16px;border-bottom:1px solid var(--line);cursor:ns-resize;background-image:linear-gradient(to right,var(--mute) 1px,transparent 1px),linear-gradient(to right,var(--mute) 1px,transparent 1px)}
+#rulerL{left:0;top:0;bottom:0;width:16px;border-right:1px solid var(--line);cursor:ew-resize;background-repeat:repeat-y,repeat-y;background-image:linear-gradient(to bottom,var(--mute) 1px,transparent 1px),linear-gradient(to bottom,var(--mute) 1px,transparent 1px)}
+body.guides #rulerT,body.guides #rulerL{display:block}
+body.locked #rulerT,body.locked #rulerL{display:none!important}
+body.locked .gd{pointer-events:none}
+#snapv{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;pointer-events:none}
+#snapv line{stroke:#ff3d7f;stroke-width:1;vector-effect:non-scaling-stroke}
+#snapv text{fill:#ff3d7f;stroke:var(--paper);paint-order:stroke;font-family:var(--sans);font-weight:500;text-anchor:middle}
 .txt{text-align:var(--al,start)!important}
 .txt>div.li{padding-inline-start:var(--hi,1em);text-indent:calc(-1 * var(--hi,1em))}
 .txt{white-space:pre-wrap;word-break:break-word;outline:none;unicode-bidi:plaintext;text-align:start;min-height:1.2em}
@@ -340,12 +358,13 @@ body.rotating,body.rotating *{cursor:grabbing!important}
   <button class="tb" id="zout" title="Zoom out" aria-label="Zoom out"><svg viewBox="0 0 24 24"><path d="M6 12h12"/></svg></button>
   <span id="zoomv">100%</span>
   <button class="tb" id="zin" title="Zoom in" aria-label="Zoom in"><svg viewBox="0 0 24 24"><path d="M6 12h12M12 6v12"/></svg></button>
+  <button class="tb" id="guidesb" title="Guides (Ctrl/Cmd + ;) – drag from the rulers" aria-label="Guides" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 8.5h18M8.5 3v18" stroke-dasharray="2.2 2"/><rect x="12" y="12" width="8" height="8"/></svg></button>
   <button class="tb" id="lock" title="Lock – view only (pan, zoom, tick lists)" aria-label="Lock" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9.5"/><path d="M8 11V7.5a4 4 0 017.6-1.8"/></svg></button>
   <button class="tb" id="zfit" title="Fit to screen" aria-label="Fit to screen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
 </header>
 
 <main id="stage" class="t-select">
-  <div id="world"><div id="items"></div><svg id="mark"></svg><svg id="markd"></svg><svg id="ink"></svg><div id="kbox"><div class="rot" title="Rotate (Shift: 15° steps)"></div></div></div>
+  <div id="world"><div id="items"></div><svg id="mark"></svg><svg id="markd"></svg><svg id="ink"></svg><svg id="snapv"></svg><div id="kbox"><div class="rot" title="Rotate (Shift: 15° steps)"></div></div></div><div id="gl"></div><div id="rulerT" title="Drag down to add a guide"></div><div id="rulerL" title="Drag right to add a guide"></div>
 </main>
 
 <div id="dock">
@@ -505,6 +524,7 @@ function storyTemplate() {
 function applyView() {
   world.style.transform = `translate(${view.x}px,${view.y}px) scale(${view.z})`;
   $('#zoomv').textContent = Math.round(view.z * 100) + '%';
+  renderGuides();
 }
 const sRect = () => stage.getBoundingClientRect();
 function toWorld(cx, cy) { const r = sRect(); return { x: (cx - r.left - view.x) / view.z, y: (cy - r.top - view.y) / view.z }; }
@@ -698,7 +718,7 @@ function strokeAt(p) {                   // the drawn line under the pointer (to
   }
   return null;
 }
-function render() { renderItems(); renderInk(); }
+function render() { renderItems(); renderInk(); renderGuides(); }
 function markSel() {
   for (const el of itemsEl.children) el.classList.toggle('on', selS.has(el.dataset.id));
   const st = sel && find(sel), isT = !!(st && (st.type === 'text' || st.type === 'note' || st.type === 'shape') && tool === 'select' && selS.size === 1 && !selK.size);
@@ -786,7 +806,7 @@ async function persist() {
       { const ixp = index.find(i => i.id === p.id); await db.doc('index/' + p.id).set({ name: p.name, updated: now, ...(ixp && ixp.pages ? { pages: ixp.pages } : {}) }); }
       touchIndex(now); setStatus('Saved');
     } else if (gd) {
-      const blob = new Blob([JSON.stringify({ v: 2, items: b.items, strokes: b.strokes })], { type: 'application/json' });
+      const blob = new Blob([JSON.stringify({ v: 2, items: b.items, strokes: b.strokes, guides: b.guides || [] })], { type: 'application/json' });
       b.fileId = await gMultipart(b.fileId ? {} : { name: b.pg === 's' ? 'storyboard.json' : b.pg === 'm' ? 'moodboard.json' : 'page-' + b.pg + '.json', parents: [p.id], appProperties: { sbPage: b.pg } }, blob, b.fileId);
       await gpatch(p.id, { name: p.name, appProperties: { sbProject: '1', sbUpdated: String(now) } });
       touchIndex(now); setStatus('Saved to Drive');
@@ -871,7 +891,7 @@ async function gLoadPage(pid, pg) {
   const f = await gq(`'${pid}' in parents and appProperties has { key='sbPage' and value='${pg}' }`);
   if (!f.length) return null;
   const o = await gfetch(`${GAPI}/${f[0].id}?alt=media`);
-  return { docId: pid + '_' + pg, pg, fileId: f[0].id, items: o.items || [], strokes: o.strokes || [] };
+  return { docId: pid + '_' + pg, pg, fileId: f[0].id, items: o.items || [], strokes: o.strokes || [], guides: o.guides || [] };
 }
 function mediaUrl(id) {
   if (mediaCache.has(id)) return Promise.resolve(mediaCache.get(id));
@@ -1349,6 +1369,8 @@ stage.addEventListener('pointerdown', e => {
   const p = toWorld(e.clientX, e.clientY), tgt = e.target;
   const cap = () => { try { stage.setPointerCapture(e.pointerId); } catch (err) {} };
   if (locked) { if (tgt.closest('input[data-ck],a,video,button[data-act=play]')) return; act = { kind: 'pan', sx: e.clientX, sy: e.clientY, vx: view.x, vy: view.y }; cap(); e.preventDefault(); return; }
+  { const gEl = tgt.closest('.gd'), rul = tgt.closest('#rulerT,#rulerL');   // guides: drag one, or pull a new one out of a ruler
+    if ((gEl || rul) && board) { if (!board.guides) board.guides = []; const g = gEl ? board.guides[+gEl.dataset.gi] : { o: rul.id === 'rulerT' ? 'h' : 'v', p: 0 }; if (g) { if (!gEl) board.guides.push(g); act = { kind: 'guide', g }; guideMove(e); cap(); e.preventDefault(); return; } } }
   if (e.button === 1 || tool === 'hand' || spaceDown) { act = { kind: 'pan', sx: e.clientX, sy: e.clientY, vx: view.x, vy: view.y }; stage.classList.add('panning'); cap(); e.preventDefault(); return; }
   if (e.button !== 0 && e.pointerType === 'mouse') return;
   if (tool === 'pen' || tool === 'marker') {
@@ -1427,12 +1449,14 @@ stage.addEventListener('pointermove', e => {
     tempPath.setAttribute('d', pathD(act.s.p)); return;
   }
   if (act.kind === 'erase') { eraseAt(toWorld(e.clientX, e.clientY)); return; }
+  if (act.kind === 'guide') { guideMove(e); return; }
   if (act.kind === 'resize') {
     if (!act.pushed) { pushHist(); act.pushed = true; }
     const it = act.it;
     const nw = Math.max(it.type === 'section' ? 160 : it.type === 'note' ? 44 : 70, act.w + dx);
     it.w = nw;
     if (it.type !== 'text' && it.type !== 'palette') it.h = act.ratio ? nw * act.ratio : Math.max(it.type === 'note' ? 40 : 60, act.h + dy);
+    snapResize(act);
     moveEl(it); if (it.type === 'text') measure(); return;
   }
   if (act.kind === 'rotk') {
@@ -1458,6 +1482,7 @@ stage.addEventListener('pointermove', e => {
     if (!act.moved) { if (Math.hypot(e.clientX - act.sx, e.clientY - act.sy) < 4) return; act.moved = true; pushHist(); if (act.dup) dupForDrag(act); }
     let mx = dx, my = dy;                 // Shift while dragging: stay on the X or the Y axis
     if (e.shiftKey) { if (Math.abs(dx) >= Math.abs(dy)) my = 0; else mx = 0; }
+    { const lk = e.shiftKey && Math.abs(dx) >= Math.abs(dy), sm = snapMove(act, mx, my, e.shiftKey && !lk, lk); mx = sm.mx; my = sm.my; }
     act.items.forEach((k, i) => { k.x = act.io[i][0] + mx; k.y = act.io[i][1] + my; moveEl(k); });
     if (act.strokes.length) { act.strokes.forEach((s2, i) => { s2.p = act.so[i].map(([x, y]) => [round(x + mx), round(y + my)]); }); renderInk(); }
   }
@@ -1466,6 +1491,134 @@ stage.addEventListener('pointermove', e => {
     const st = act.el.style; st.left = Math.min(act.x0, p.x) + 'px'; st.top = Math.min(act.y0, p.y) + 'px'; st.width = Math.abs(p.x - act.x0) + 'px'; st.height = Math.abs(p.y - act.y0) + 'px'; st.borderWidth = (1 / view.z) + 'px';
   }
 });
+/* ---------- guides (Illustrator-style) & smart snapping ---------- */
+let guidesOn = false;
+const RUL = 16, SNAPC = '#ff3d7f';
+function setGuides(on, quiet) {
+  guidesOn = !!on; document.body.classList.toggle('guides', guidesOn);
+  const b = $('#guidesb'); b.classList.toggle('on', guidesOn); b.setAttribute('aria-pressed', guidesOn);
+  lsSet('guides', guidesOn ? '1' : ''); renderGuides();
+  if (!quiet) hint(guidesOn ? 'Guides on – drag from the rulers' : 'Guides hidden');
+}
+function renderGuides(hot) {
+  const gl = $('#gl'); if (!gl) return;
+  if (!guidesOn) { gl.innerHTML = ''; return; }
+  const gs = (board && board.guides) || [];
+  gl.innerHTML = gs.map((g, i) => `<div class="gd ${g.o}${hot && hot.has(g) ? ' hot' : ''}" data-gi="${i}" style="${g.o === 'v' ? 'left:' + (view.x + g.p * view.z - 4) : 'top:' + (view.y + g.p * view.z - 4)}px"></div>`).join('');
+  let m = 10; for (const s of [10, 50, 100, 500, 1000, 5000]) { m = s; if (s * view.z >= 7) break; }
+  const a = m * view.z, A = a * 5, t = $('#rulerT'), l = $('#rulerL');
+  t.style.backgroundSize = `${A}px 100%,${a}px 35%`; t.style.backgroundPosition = `${view.x}px 0,${view.x}px 100%`;
+  l.style.backgroundSize = `100% ${A}px,35% ${a}px`; l.style.backgroundPosition = `0 ${view.y}px,100% ${view.y}px`;
+}
+function snapTargets(skip) {
+  const out = [];
+  for (const it of board.items) { if (skip.has(it.id)) continue; const r = rectOf(it); out.push({ x0: r.x, y0: r.y, x1: r.x + r.w, y1: r.y + r.h, w: r.w, h: r.h }); }
+  return out;
+}
+// one axis: guides, edges/centres of other items, and equal gaps between neighbours.
+// far = true while resizing: only the far edge (right / bottom) moves.
+function snapAxis(box, tg, ax, thr, far) {
+  const [a0, a1, b0, b1] = ax === 'x' ? ['x0', 'x1', 'y0', 'y1'] : ['y0', 'y1', 'x0', 'x1'];
+  const mine = far ? [box[a1]] : [box[a0], (box[a0] + box[a1]) / 2, box[a1]];
+  let best = null;
+  const tryC = (d, info) => { if (Math.abs(d) <= thr && (!best || Math.abs(d) < Math.abs(best.d) - 1e-6)) best = { d, ax, ...info }; };
+  if (guidesOn && board.guides) for (const g of board.guides) if (g.o === (ax === 'x' ? 'v' : 'h')) for (const m of mine) tryC(g.p - m, { kind: 'guide', g });
+  for (const t of tg) { const tv = [t[a0], (t[a0] + t[a1]) / 2, t[a1]]; for (const m of mine) for (const v of tv) tryC(v - m, { kind: 'align', t, at: v }); }
+  const row = tg.filter(t => t[b0] < box[b1] && t[b1] > box[b0]).sort((p, q) => p[a0] - q[a0]);
+  const gaps = [];
+  for (let i = 0; i + 1 < row.length; i++) { const g = row[i + 1][a0] - row[i][a1]; if (g > 0.5) gaps.push(g); }
+  if (far) {
+    let R = null; for (const t of row) if (t[a0] >= box[a1] - thr && (!R || t[a0] < R[a0])) R = t;
+    if (R) for (const g of gaps) tryC(R[a0] - g - box[a1], { kind: 'gap', g, row });
+    let L = null; for (const t of row) if (t[a1] <= box[a0] + 0.5 && (!L || t[a1] > L[a1])) L = t;
+    if (L && R) { const g = box[a0] - L[a1]; if (g > 0.5) tryC(R[a0] - g - box[a1], { kind: 'gap', g, row }); }
+  } else {
+    const cen = (box[a0] + box[a1]) / 2; let L = null, R = null;
+    for (const t of row) { if (t[a1] <= cen && (!L || t[a1] > L[a1])) L = t; if (t[a0] >= cen && (!R || t[a0] < R[a0])) R = t; }
+    if (L) for (const g of gaps) tryC(L[a1] + g - box[a0], { kind: 'gap', g, row });
+    if (R) for (const g of gaps) tryC(R[a0] - g - box[a1], { kind: 'gap', g, row });
+    if (L && R) { const g = (R[a0] - L[a1] - (box[a1] - box[a0])) / 2; if (g > 0.5) tryC(L[a1] + g - box[a0], { kind: 'gap', g, row }); }
+  }
+  return best;
+}
+function drawSnap(list, box) {
+  const z = view.z, out = [], hot = new Set();
+  const ln = (x1, y1, x2, y2) => out.push(`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`);
+  const lb = (x, y, t) => out.push(`<text x="${x}" y="${y}" font-size="${11 / z}" stroke-width="${3 / z}">${t}</text>`);
+  const tick = 4 / z;
+  for (const s of list) {
+    if (!s) continue; const X = s.ax === 'x';
+    if (s.kind === 'guide') hot.add(s.g);
+    else if (s.kind === 'align') { if (X) ln(s.at, Math.min(box.y0, s.t.y0), s.at, Math.max(box.y1, s.t.y1)); else ln(Math.min(box.x0, s.t.x0), s.at, Math.max(box.x1, s.t.x1), s.at); }
+    else if (s.kind === 'gap') {
+      const [a0, a1, b0, b1] = X ? ['x0', 'x1', 'y0', 'y1'] : ['y0', 'y1', 'x0', 'x1'];
+      const seq = [...s.row.filter(t => t[b0] < box[b1] && t[b1] > box[b0]), box].sort((p, q) => p[a0] - q[a0]);
+      for (let i = 0; i + 1 < seq.length; i++) {
+        const p = seq[i], q = seq[i + 1], g = q[a0] - p[a1]; if (Math.abs(g - s.g) > 1) continue;
+        const m = (Math.max(p[b0], q[b0]) + Math.min(p[b1], q[b1])) / 2;
+        if (X) { ln(p.x1, m, q.x0, m); ln(p.x1, m - tick, p.x1, m + tick); ln(q.x0, m - tick, q.x0, m + tick); lb((p.x1 + q.x0) / 2, m - 6 / z, Math.round(g)); }
+        else { ln(m, p.y1, m, q.y0); ln(m - tick, p.y1, m + tick, p.y1); ln(m - tick, q.y0, m + tick, q.y0); lb(m + 18 / z, (p.y1 + q.y0) / 2 + 4 / z, Math.round(g)); }
+      }
+    } else if (s.kind === 'size') {
+      for (const r of [box, s.t]) {
+        if (s.dim === 'w') { const y = r.y0 - 10 / z; ln(r.x0, y, r.x1, y); ln(r.x0, y - tick, r.x0, y + tick); ln(r.x1, y - tick, r.x1, y + tick); lb((r.x0 + r.x1) / 2, y - 5 / z, Math.round(r.x1 - r.x0)); }
+        else { const x = r.x0 - 10 / z; ln(x, r.y0, x, r.y1); ln(x - tick, r.y0, x + tick, r.y0); ln(x - tick, r.y1, x + tick, r.y1); lb(x - 18 / z, (r.y0 + r.y1) / 2 + 4 / z, Math.round(r.y1 - r.y0)); }
+      }
+    }
+  }
+  $('#snapv').innerHTML = out.join('');
+  if (guidesOn) renderGuides(hot);
+}
+function clearSnap() { $('#snapv').innerHTML = ''; if (guidesOn) renderGuides(); }
+function snapMove(act, mx, my, noX, noY) {
+  if (!act.bb) {
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    act.items.forEach((k, i) => { const r = rectOf(k), x = act.io[i][0], y = act.io[i][1]; x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x + r.w); y1 = Math.max(y1, y + r.h); });
+    if (act.strokes.length) { const b = kBounds(act.strokes.map((s, i) => ({ w: s.w, p: act.so[i] }))); x0 = Math.min(x0, b.x0); y0 = Math.min(y0, b.y0); x1 = Math.max(x1, b.x1); y1 = Math.max(y1, b.y1); }
+    act.bb = { x0, y0, x1, y1 }; act.tg = snapTargets(new Set(act.items.map(k => k.id)));
+  }
+  const thr = 7 / view.z, b = act.bb;
+  const box0 = { x0: b.x0 + mx, x1: b.x1 + mx, y0: b.y0 + my, y1: b.y1 + my };
+  const sx = noX ? null : snapAxis(box0, act.tg, 'x', thr), sy = noY ? null : snapAxis(box0, act.tg, 'y', thr);
+  if (sx) mx += sx.d; if (sy) my += sy.d;
+  drawSnap([sx, sy], { x0: b.x0 + mx, x1: b.x1 + mx, y0: b.y0 + my, y1: b.y1 + my });
+  return { mx, my };
+}
+function snapResize(act) {
+  const it = act.it;
+  if (!act.tg) act.tg = snapTargets(new Set([it.id]));
+  const thr = 7 / view.z, r = rectOf(it), box = { x0: it.x, y0: it.y, x1: it.x + it.w, y1: it.y + r.h };
+  const freeH = it.type !== 'text' && it.type !== 'palette' && !act.ratio;
+  let bw = null, bh = null;
+  const tryW = (nw, info) => { const d = nw - it.w; if (Math.abs(d) <= thr && (!bw || Math.abs(d) < Math.abs(bw.d))) bw = { ...info, d, nw }; };
+  const tryH = (nh, info) => { const d = nh - r.h; if (Math.abs(d) <= thr && (!bh || Math.abs(d) < Math.abs(bh.d))) bh = { ...info, d, nh }; };
+  const sx = snapAxis(box, act.tg, 'x', thr, true); if (sx) tryW(it.w + sx.d, sx);
+  for (const t of act.tg) tryW(t.w, { kind: 'size', dim: 'w', t, ax: 'x' });
+  if (act.ratio) {
+    const sy = snapAxis(box, act.tg, 'y', thr, true); if (sy) tryW((r.h + sy.d) / act.ratio, sy);
+    for (const t of act.tg) tryW(t.h / act.ratio, { kind: 'size', dim: 'h', t, ax: 'y' });
+  } else if (freeH) {
+    const sy = snapAxis(box, act.tg, 'y', thr, true); if (sy) tryH(r.h + sy.d, sy);
+    for (const t of act.tg) tryH(t.h, { kind: 'size', dim: 'h', t, ax: 'y' });
+  }
+  if (bw) { it.w = Math.round(bw.nw * 10) / 10; if (act.ratio) it.h = it.w * act.ratio; }
+  if (bh) it.h = Math.round(bh.nh * 10) / 10;
+  const r2 = rectOf(it);
+  drawSnap([bw, bh], { x0: it.x, y0: it.y, x1: it.x + r2.w, y1: it.y + r2.h });
+}
+function guideMove(e) {
+  const p = toWorld(e.clientX, e.clientY), V = act.g.o === 'v';
+  let v = V ? p.x : p.y, best = null;
+  const thr = 7 / view.z;
+  for (const it of board.items) { const r = rectOf(it), cs = V ? [r.x, r.x + r.w / 2, r.x + r.w] : [r.y, r.y + r.h / 2, r.y + r.h]; for (const c of cs) if (Math.abs(c - v) <= thr && (best === null || Math.abs(c - v) < Math.abs(best - v))) best = c; }
+  act.g.p = Math.round((best !== null ? best : v) * 10) / 10;
+  renderGuides(new Set([act.g]));
+}
+function endGuide(a, e) {
+  const r = sRect(), off = a.g.o === 'h' ? e.clientY - r.top < RUL : e.clientX - r.left < RUL;
+  if (off) board.guides.splice(board.guides.indexOf(a.g), 1);
+  renderGuides(); changed();
+}
 let lastSnap = false;
 function snapRot(r) {      // pull to 0 / 90 / 180 / 270 within a few degrees
   const s = Math.round(r / 90) * 90, on = Math.abs(r - s) < 4;
@@ -1483,6 +1636,7 @@ function endPtr(e) {
   if (pinch) { if (ptrs.size < 2) pinch = null; act = null; return; }
   if (!act) return;
   const a = act; act = null; stage.classList.remove('panning');
+  clearSnap(); if (a.kind === 'guide') { endGuide(a, e); return; }
   if (a.kind === 'draw') { if (smoothLv > 0) applySmooth(a.s, smoothLv); board.strokes.push(a.s); tempPath = null; if (a.s.sm) renderInk(); changed(); }
   else if (a.kind === 'erase') { if (a.hit) changed(); else { undoS.pop(); updHist(); } }
   else if (a.kind === 'marq') {
@@ -1783,6 +1937,10 @@ function setLock(on, quiet) {      // view-only mode: pan/zoom, tick lists, open
 }
 $('#lock').onclick = () => setLock(!locked);
 setLock(lsGet('lock') === '1', true);
+$('#guidesb').onclick = () => setGuides(!guidesOn);
+$('#gl').addEventListener('dblclick', e => { const g = e.target.closest('.gd'); if (!g || !board) return; e.stopPropagation(); board.guides.splice(+g.dataset.gi, 1); renderGuides(); changed(); });
+document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && (e.key === ';' || e.code === 'Semicolon') && !typing()) { e.preventDefault(); setGuides(!guidesOn); } });
+setGuides(lsGet('guides') === '1', true);
 $('#pname').addEventListener('input', e => { if (!project) return; project.name = e.target.value || 'Project'; changed(); });
 $('#pname').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.blur(); });
 $('#tabs').addEventListener('click', e => { const t = e.target.closest('.tab'); if (!t || !project) return; if (t.dataset.act === 'addpage') { addPage(); return; } if (t.dataset.page !== page) openPage(t.dataset.page); });
