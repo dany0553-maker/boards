@@ -109,6 +109,7 @@ body.rotating,body.rotating *{cursor:grabbing!important}
 .img,.vid{cursor:move}
 .img img,.vid video{display:block;width:100%;height:100%;object-fit:cover;user-select:none}
 .img img{pointer-events:none}
+.img.nf{padding:0;background:transparent}
 .vid video{background:#000}
 .vid .grip{position:absolute;top:0;inset-inline:0;height:26px;cursor:move;background:linear-gradient(#0006,#0000)}
 .slot{background:var(--slot);display:flex;align-items:center;justify-content:center;text-align:center;color:var(--mute);font:300 13px/1.5 var(--sans);padding:16px;cursor:pointer}
@@ -583,7 +584,7 @@ function itemHTML(it) {
     case 'text': return `<div class="it text ${it.style || 'hand'}${on}" data-id="${it.id}" style="${pos}width:${it.w}px${it.fs ? `;--fs:${it.fs}` : ''}${it.al ? `;--al:${it.al}` : ''}"><div class="txt" dir="auto"${ff(it)}>${it.html ? cleanHTML(it.html) : lines(it.text, rich)}</div>${rz}</div>`;
     case 'shape': { const k = SHAPES[it.sh] ? it.sh : 'rect'; return `<div class="it shp ${k === 'tri' ? 'tri' : k === 'diamond' ? 'dia' : k === 'ellipse' ? 'ell' : ''}${it.nc === 'none' ? ' clear' : ''}${on}" data-id="${it.id}" style="${pos}width:${it.w}px;height:${it.h}px${it.fs ? `;--fs:${it.fs}` : ''}${it.nc ? `;--nc:${it.nc === 'none' ? 'transparent' : it.nc}` : ''}${it.al ? `;--al:${it.al}` : ''}"><svg class="shg" viewBox="0 0 100 100" preserveAspectRatio="none">${SHAPES[k][1]}</svg><div class="txt" dir="auto"${ff(it)}>${it.html ? cleanHTML(it.html) : lines(it.text, esc)}</div>${rz}</div>`; }
     case 'note': return `<div class="it note${darkNC(it.nc) ? ' dark' : ''}${on}" data-id="${it.id}" style="${pos}width:${it.w}px;height:${it.h}px;--r:${it.r || 0}deg${it.fs ? `;--fs:${it.fs}` : ''}${it.nc ? `;--nc:${it.nc}` : ''}${it.al ? `;--al:${it.al}` : ''}"><div class="paper"><div class="txt" dir="auto"${ff(it)}>${it.html ? cleanHTML(it.html) : lines(it.text, esc)}</div></div>${rz}</div>`;
-    case 'img': return `<div class="it img${tp(it)}${on}" data-id="${it.id}" style="${pos}width:${it.w}px;height:${it.h}px;--r:${it.r || 0}deg"><img ${srcAttr(it.src)} alt="">${capHTML(it)}${rz}</div>`;
+    case 'img': return `<div class="it img${tp(it)}${it.nf ? ' nf' : ''}${on}" data-id="${it.id}" style="${pos}width:${it.w}px;height:${it.h}px;--r:${it.r || 0}deg"><img ${srcAttr(it.src)} alt="">${capHTML(it)}${rz}</div>`;
     case 'video': return `<div class="it vid${tp(it)}${on}" data-id="${it.id}" style="${pos}width:${it.w}px;height:${it.h}px;--r:${it.r || 0}deg">${vidHTML(it.src)}<div class="grip"></div>${capHTML(it)}${rz}</div>`;
     case 'slot': return `<div class="it slot${tp(it)}${on}" data-id="${it.id}" data-act="slot" style="${pos}width:${it.w}px;height:${it.h}px;--r:${it.r || 0}deg"><span><span class="plus">+</span>Image or video</span>${capHTML(it)}${rz}</div>`;
     case 'link': {
@@ -1397,7 +1398,7 @@ stage.addEventListener('pointerdown', e => {
   for (const id of selS) { const o = find(id); if (!o) continue; mi.add(o); const k = childrenOf(o); k.items.forEach(x => mi.add(x)); k.strokes.forEach(x => ms.add(x)); }
   for (const s2 of board.strokes) if (selK.has(s2.id)) ms.add(s2);
   const items = [...mi], strokes = [...ms], single = selS.size === 1 && !selK.size;
-  act = { kind: 'move', it, sx: e.clientX, sy: e.clientY, items, io: items.map(k => [k.x, k.y]), strokes, so: strokes.map(s2 => s2.p.map(q => [...q])), moved: false, pic: single && tgt.closest('[data-act=pic]'), slot: single && it.type === 'slot', tapEdit: wasSel && (it.type === 'text' || it.type === 'note' || it.type === 'shape'), dup: e.altKey || e.metaKey };
+  act = { kind: 'move', it, sx: e.clientX, sy: e.clientY, items, io: items.map(k => [k.x, k.y]), strokes, so: strokes.map(s2 => s2.p.map(q => [...q])), moved: false, pic: single && tgt.closest('[data-act=pic]'), slot: single && it.type === 'slot', tapEdit: wasSel && (it.type === 'text' || it.type === 'note' || it.type === 'shape'), frm: wasSel && it.type === 'img', dup: e.altKey || e.metaKey };
   cap(); e.preventDefault();
 });
 stage.addEventListener('pointermove', e => {
@@ -1484,6 +1485,7 @@ function endPtr(e) {
     else if (a.pic) { fileTarget = { story: a.it.id, fi: +a.pic.closest('.fr').dataset.fi }; pick(false); }
     else if (a.slot) { fileTarget = { slot: a.it.id }; pick(false); }
     else if (a.tapEdit) editText(a.it.id);
+    else if (a.frm) { pushHist(); a.it.nf = !a.it.nf; renderItems(); changed(); }   // tap a selected photo: frame on/off
   }
   else if (a.kind === 'edit') editText(a.id);
 }
