@@ -1174,7 +1174,7 @@ function placeAt(t, p) {
   if (t === 'shape') { const it = addItem({ id: uid(), type: 'shape', sh: 'rect', x: p.x - 90, y: p.y - 60, w: 180, h: 120, text: '' }); setTool('select'); return it.id; }
   if (t === 'note') { const it = addItem({ id: uid(), type: 'note', x: p.x - 95, y: p.y - 120, w: 190, h: 240, r: Math.round((Math.random() - .5) * 50) / 10, text: '' }); setTool('select'); return it.id; }
   if (t === 'palette') addItem({ id: uid(), type: 'palette', x: p.x - 90, y: p.y - 60, w: 180, cap: 'Tones', cols: [{ n: 'Black', h: '#141414' }, { n: 'Grey', h: '#6E6E6E' }, { n: 'Mist', h: '#C9C6BF' }] });
-  if (t === 'slot') addItem({ id: uid(), type: 'slot', x: p.x - 150, y: p.y - 120, w: 300, h: 240, cap: '', r: Math.round((Math.random() - .5) * 40) / 10 });
+  if (t === 'slot') addItem({ id: uid(), type: 'slot', x: p.x - 150, y: p.y - 120, w: 300, h: 240, cap: '', r: 0 });
   if (t === 'section') addItem({ id: uid(), type: 'section', x: p.x - 220, y: p.y - 160, w: 440, h: 320, label: 'Area' });
   if (t === 'check') { const it = addItem({ id: uid(), type: 'check', x: p.x - 150, y: p.y - 40, w: 300, title: 'Checklist', items: [{ t: '', d: false }] }); setTool('select'); setTimeout(() => focusCk(it.id, 0), 30); return; }
   if (t === 'story') addItem({ id: uid(), type: 'story', x: p.x - 380, y: p.y - 60, title: 'Shots', frames: Array.from({ length: 3 }, blankFrame) });
@@ -1280,7 +1280,7 @@ async function addMedia(files, at) {
       const m = await prepMedia(f); if (!m) continue;
       const w = 340, h = Math.round(w * m.ratio);
       if (first) { pushHist(); first = false; }
-      const it = { id: uid(), type: m.kind === 'video' ? 'video' : 'img', x: p.x - w / 2, y: p.y - h / 2, w, h, src: m.src, cap: '', r: Math.round((Math.random() - .5) * 40) / 10 };
+      const it = { id: uid(), type: m.kind === 'video' ? 'video' : 'img', x: p.x - w / 2, y: p.y - h / 2, w, h, src: m.src, cap: '', r: 0 };
       board.items.push(it); selS.clear(); selK.clear(); selS.add(it.id); sel = it.id; p = { x: p.x + 36, y: p.y + 36 };
     } catch (e) { hint('Upload failed'); }
   }
