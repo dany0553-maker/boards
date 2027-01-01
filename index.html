@@ -82,7 +82,10 @@ body.locked #items [contenteditable],body.locked #items input:not([data-ck]),bod
 #ncrow .vsep{width:1px;align-self:stretch;margin:6px 4px;background:var(--line)}
 .shp{display:flex;align-items:center;justify-content:center;cursor:move}
 .shp .shg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
-.shp .shg *{fill:var(--nc,#f4f2ec);stroke:var(--ink);stroke-width:1.5;vector-effect:non-scaling-stroke}
+.shp .shg *{fill:var(--nc,#f4f2ec);stroke:var(--ink);stroke-width:var(--swz,calc(1.5px * var(--z,1)));vector-effect:non-scaling-stroke}
+#ncrow .swc{display:flex;align-items:center;gap:6px;font:400 11px var(--sans);color:var(--mute);white-space:nowrap;cursor:default}
+#ncrow .swc input{width:84px;accent-color:var(--navy);margin:0}
+#ncrow .swc b{font-weight:500;color:var(--ink);min-width:22px}
 .shp .txt{position:relative;width:100%;max-height:100%;overflow:hidden;padding:10% 14%;font:400 calc(15px*var(--fs,1))/1.5 var(--sans);color:#1c1c1c;text-align:var(--al,center)!important;outline:none;word-break:break-word}
 .shp.clear .txt{color:var(--ink)}
 .shp.tri .txt{padding:34% 22% 6%}
@@ -525,6 +528,7 @@ function storyTemplate() {
 function applyView() {
   world.style.transform = `translate(${view.x}px,${view.y}px) scale(${view.z})`;
   $('#zoomv').textContent = Math.round(view.z * 100) + '%';
+  world.style.setProperty('--z', view.z);
   renderGuides();
 }
 const sRect = () => stage.getBoundingClientRect();
@@ -608,7 +612,7 @@ function itemHTML(it) {
   const on = selS.has(it.id) ? ' on' : '', pos = `left:${it.x}px;top:${it.y}px;`, rz = '<i class="rz"></i>';
   switch (it.type) {
     case 'text': return `<div class="it text ${it.style || 'hand'}${on}" data-id="${it.id}" style="${pos}width:${it.w}px${it.fs ? `;--fs:${it.fs}` : ''}${it.al ? `;--al:${it.al}` : ''}"><div class="txt" dir="auto"${ff(it)}>${it.html ? cleanHTML(it.html) : lines(it.text, rich)}</div>${rz}</div>`;
-    case 'shape': { const k = SHAPES[it.sh] ? it.sh : 'rect'; return `<div class="it shp ${k === 'tri' ? 'tri' : k === 'diamond' ? 'dia' : k === 'ellipse' ? 'ell' : ''}${it.nc === 'none' ? ' clear' : ''}${on}" data-id="${it.id}" style="${pos}width:${it.w}px;height:${it.h}px${it.fs ? `;--fs:${it.fs}` : ''}${it.nc ? `;--nc:${it.nc === 'none' ? 'transparent' : it.nc}` : ''}${it.al ? `;--al:${it.al}` : ''}"><svg class="shg" viewBox="0 0 100 100" preserveAspectRatio="none">${SHAPES[k][1]}</svg><div class="txt" dir="auto"${ff(it)}>${it.html ? cleanHTML(it.html) : lines(it.text, esc)}</div>${rz}</div>`; }
+    case 'shape': { const k = SHAPES[it.sh] ? it.sh : 'rect'; return `<div class="it shp ${k === 'tri' ? 'tri' : k === 'diamond' ? 'dia' : k === 'ellipse' ? 'ell' : ''}${it.nc === 'none' ? ' clear' : ''}${on}" data-id="${it.id}" style="${pos}width:${it.w}px;height:${it.h}px${it.fs ? `;--fs:${it.fs}` : ''}${it.nc ? `;--nc:${it.nc === 'none' ? 'transparent' : it.nc}` : ''}${it.al ? `;--al:${it.al}` : ''}${it.sw != null ? `;--swz:calc(${it.sw}px * var(--z,1))` : ''}"><svg class="shg" viewBox="0 0 100 100" preserveAspectRatio="none">${SHAPES[k][1]}</svg><div class="txt" dir="auto"${ff(it)}>${it.html ? cleanHTML(it.html) : lines(it.text, esc)}</div>${rz}</div>`; }
     case 'note': return `<div class="it note${darkNC(it.nc) ? ' dark' : ''}${on}" data-id="${it.id}" style="${pos}width:${it.w}px;height:${it.h}px;--r:${it.r || 0}deg${it.fs ? `;--fs:${it.fs}` : ''}${it.nc ? `;--nc:${it.nc}` : ''}${it.al ? `;--al:${it.al}` : ''}"><div class="paper"><div class="txt" dir="auto"${ff(it)}>${it.html ? cleanHTML(it.html) : lines(it.text, esc)}</div></div>${rz}</div>`;
     case 'img': return `<div class="it img${tp(it)}${it.nf ? ' nf' : ''}${on}" data-id="${it.id}" style="${pos}width:${it.w}px;height:${it.h}px"><img ${srcAttr(it.src)} alt="">${capHTML(it)}${rz}</div>`;
     case 'video': return `<div class="it vid${tp(it)}${on}" data-id="${it.id}" style="${pos}width:${it.w}px;height:${it.h}px">${vidHTML(it.src)}<div class="grip"></div>${capHTML(it)}${rz}</div>`;
@@ -726,7 +730,7 @@ function markSel() {
   $('#stylerow').classList.toggle('show', isT);
   if (board) syncSmoothRow();
   if (isT) { document.querySelectorAll('#stylerow [data-st]').forEach(b => { b.classList.toggle('on', b.dataset.st === (st.style || 'hand')); b.hidden = st.type === 'note' || st.type === 'shape'; }); document.querySelectorAll('#stylerow [data-al]').forEach(b => b.classList.toggle('on', b.dataset.al === st.al)); $('#fontsel').value = st.font || ''; if (document.activeElement !== $('#fsnum')) $('#fsnum').value = Math.round(basePx(st) * (st.fs || 1)); }
-  if (isT) { const nt = st.type === 'note' || st.type === 'shape'; $('#ncrow').hidden = !nt; $('#stylerow .nc-sep').hidden = !nt; if (nt) $('#ncrow').innerHTML = (st.type === 'shape' ? Object.entries(SHAPES).map(([k, [n, , ic]]) => `<button class="shb${(st.sh || 'rect') === k ? ' on' : ''}" data-sh="${k}" title="${n}" aria-label="${n}"><svg viewBox="0 0 24 24">${ic}</svg></button>`).join('') + '<span class="vsep"></span>' : '') + NOTE_TINTS.map(([v, n, show]) => `<button data-nc="${v}" title="${n}" aria-label="${n}" class="${(st.nc || '') === v ? 'on' : ''}" style="background:${show || v}"></button>`).join('') + (st.type === 'shape' ? `<button data-nc="none" class="clr${st.nc === 'none' ? ' on' : ''}" title="No fill" aria-label="No fill"></button>` : ''); }
+  if (isT) { const nt = st.type === 'note' || st.type === 'shape'; $('#ncrow').hidden = !nt; $('#stylerow .nc-sep').hidden = !nt; if (nt) $('#ncrow').innerHTML = (st.type === 'shape' ? Object.entries(SHAPES).map(([k, [n, , ic]]) => `<button class="shb${(st.sh || 'rect') === k ? ' on' : ''}" data-sh="${k}" title="${n}" aria-label="${n}"><svg viewBox="0 0 24 24">${ic}</svg></button>`).join('') + '<span class="vsep"></span><label class="swc" title="Stroke width">Stroke <input type="range" class="swrng" min="0" max="12" step="0.5" value="' + (st.sw ?? 1.5) + '" aria-label="Stroke width"><b>' + (st.sw ?? 1.5) + '</b></label><span class="vsep"></span>' : '') + NOTE_TINTS.map(([v, n, show]) => `<button data-nc="${v}" title="${n}" aria-label="${n}" class="${(st.nc || '') === v ? 'on' : ''}" style="background:${show || v}"></button>`).join('') + (st.type === 'shape' ? `<button data-nc="none" class="clr${st.nc === 'none' ? ' on' : ''}" title="No fill" aria-label="No fill"></button>` : ''); }
   const n = selS.size + selK.size;
   $('#del').disabled = $('#dup').disabled = !n;
   const gs = new Set([...[...selS].map(i => (find(i) || {}).g), ...board.strokes.filter(s => selK.has(s.id)).map(s => s.g)]);
@@ -1899,6 +1903,14 @@ function applyFsNum() {
 $('#fsnum').addEventListener('change', applyFsNum);
 $('#fsnum').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); applyFsNum(); e.target.blur(); } if (e.key === 'Escape') e.target.blur(); });
 $('#fsnum').addEventListener('blur', () => { const st = sel && find(sel); if (st) $('#fsnum').value = Math.round(basePx(st) * (st.fs || 1)); });
+$('#stylerow').addEventListener('pointerdown', e => { if (e.target.closest('.swrng') && sel && find(sel)) pushHist(); });
+$('#stylerow').addEventListener('input', e => {      // shape stroke width
+  const r = e.target.closest('.swrng'); if (!r) return;
+  const it0 = sel && find(sel); if (!it0 || it0.type !== 'shape') return;
+  it0.sw = +r.value; const el = itemsEl.querySelector(`[data-id="${it0.id}"]`);
+  if (el) el.style.setProperty('--swz', `calc(${it0.sw}px * var(--z,1))`);
+  r.nextElementSibling.textContent = it0.sw; changed();
+});
 ['pointerdown', 'mousedown'].forEach(ev => $('#stylerow').addEventListener(ev, e => { if (e.target.closest('[data-fs],[data-edit],[data-nc],[data-al],[data-sh]')) e.preventDefault(); }));
 $('#stylerow').addEventListener('click', e => {
   const it0 = sel && find(sel); if (!it0) return;
