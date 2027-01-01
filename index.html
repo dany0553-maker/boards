@@ -77,7 +77,8 @@ body.locked #items [contenteditable],body.locked #items input:not([data-ck]),bod
 #ncrow button.clr{background:linear-gradient(135deg,transparent 45%,#c8402f 45% 55%,transparent 55%),var(--sheet)!important}
 #ncrow .shb{width:28px;height:28px;border-radius:4px;border:0;background:none!important;color:var(--mute);display:flex;align-items:center;justify-content:center}
 #ncrow .shb.on{color:var(--navy);outline:none;background:var(--line)!important}
-#ncrow .shb svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6}
+#ncrow .shb svg{width:20px!important;min-width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6}
+#ncrow .shb svg *{fill:none!important;stroke:currentColor!important}
 #ncrow .vsep{width:1px;align-self:stretch;margin:6px 4px;background:var(--line)}
 .shp{display:flex;align-items:center;justify-content:center;cursor:move}
 .shp .shg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
